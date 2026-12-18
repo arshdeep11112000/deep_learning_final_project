@@ -245,7 +245,7 @@ def _forecast_date(cache, date, data, predictor_factory, numerical_threads, timi
         return None
 
     start = perf_counter()
-    X, y, prediction_inputs, stocks = data
+    X, y, prediction_inputs, stocks, *group_data = data
     predictor = predictor_factory()
     X_scaled = predictor.scaler.fit_transform(X)
     X_prediction = predictor.scaler.transform(prediction_inputs)
@@ -253,7 +253,7 @@ def _forecast_date(cache, date, data, predictor_factory, numerical_threads, timi
     start = perf_counter()
     input_key = cache.path(
         "forecast-inputs", (str(date), numerical_threads), (),
-        (X_scaled, y, X_prediction, np.asarray(stocks, dtype=str)),
+        (X_scaled, y, X_prediction, np.asarray(stocks, dtype=str), *group_data),
     ).stem
     timings["forecast cache and keys"] += perf_counter() - start
     predictions = {}
@@ -269,7 +269,10 @@ def _forecast_date(cache, date, data, predictor_factory, numerical_threads, timi
             continue
         try:
             start = perf_counter()
-            model.fit(X_scaled, y)
+            if group_data:
+                predictor.fit_model(name, model, X_scaled, y, group_data[0])
+            else:
+                model.fit(X_scaled, y)
             counts["fit time"] += perf_counter() - start
             counts["fits"] += 1
             start = perf_counter()
