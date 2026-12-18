@@ -81,3 +81,21 @@ def build_target(returns, factors, coefficients):
     betas = [coefficients[name].shift(-1) for name in BETAS]
     systematic = sum(b.mul(factors[f].shift(-1), axis=0) for b, f in zip(betas, FACTORS))
     return returns.shift(-1).sub(factors.RF.shift(-1), axis=0) - systematic
+
+def select_universe(prices, calendar, signal_dates, mode):
+    """Use only completed weeks before each signal for the liquidity screen."""
+    if mode == 'all':
+        return pd.DataFrame(True, index=signal_dates, columns=sorted(prices.ticker.unique()))
+    if mode != 'top100':
+        raise ValueError(f'Unknown universe {mode}')
+    traded = prices.close_unadj.gt(0) & prices.volume.gt(0) & prices.adj_close.gt(0)
+    dollar_volume = prices.assign(
+        dollar_volume=(prices.close_unadj * prices.volume).where(traded)
+    ).pivot(index='date', columns='ticker', values='dollar_volume').reindex(calendar)
+    def trailing(panel):
+        return panel.resample('W-FRI').sum().rolling(52).sum().shift(1)
+    count = trailing(dollar_volume.notna())
+    possible = trailing(pd.Series(1, index=calendar))
+    average = trailing(dollar_volume).div(count).where(count.ge(.8 * possible, axis=0))
+    # Alphabetically sorted columns break exact ties deterministically.
+    return average.sort_index(axis=1).rank(axis=1, method='first', ascending=False).le(100).reindex(signal_dates)
