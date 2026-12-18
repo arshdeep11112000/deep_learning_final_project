@@ -1,4 +1,4 @@
-"""Run and cache the development-only forward-residual baseline."""
+"""Run and cache the forward-residual baseline on the assignment comparison window."""
 import argparse
 from collections import Counter
 from itertools import takewhile
@@ -13,8 +13,8 @@ from models import MLAlphaPredictor
 from portfolio import allocate, holding_return, weekly_covariance
 from signals import BETAS, FACTORS, build_target, compute_technical_features, select_universe
 
-END = pd.Timestamp('2018-10-26')
-FIRST_HOLDING = pd.Timestamp('2018-01-12')
+END = pd.Timestamp('2020-11-20')
+FIRST_HOLDING = pd.Timestamp('2018-11-09')
 LOOKBACK = 104
 
 
@@ -35,7 +35,7 @@ def read_inputs(data):
     close = raw.pivot(index='date', columns='ticker', values='adj_close').reindex(daily.index)
     prices = close.ffill(limit=5).resample('W-FRI').last()
     returns = prices.pct_change(fill_method=None).iloc[1:]
-    assert returns.index[-1] == END and END < pd.Timestamp('2018-11-01')
+    assert returns.index[-1] == END and END < pd.Timestamp('2020-11-24')
     factors = (daily.add(1).resample('W-FRI').prod() - 1).loc[returns.index]
     factors['Market'] = (1 + daily['Mkt-RF'] + daily.RF).resample('W-FRI').prod() - 1
     sectors = pd.read_csv(data / 'sp500_metadata.csv').set_index('ticker').sector.dropna().to_dict()
@@ -170,7 +170,7 @@ def run(data, out, mode, workers=8, add_history=False):
 if __name__ == '__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--data-dir',type=Path,default=Path('.'))
-    parser.add_argument('--out-dir',type=Path,default=Path('outputs'))
+    parser.add_argument('--out-dir',type=Path,default=Path('outputs/assignment_comparison'))
     parser.add_argument('--universe',choices=['all','top100','both'],default='both')
     parser.add_argument('--workers',type=int,default=8)
     parser.add_argument('--add-history',action='store_true')
