@@ -48,3 +48,53 @@ def holding_return(previous, weights, realized, cost_bps=10):
     cost = turnover * cost_bps / 10000
     drifted = weights * (1 + actual) / (1 + gross) if not weights.empty else weights
     return drifted, gross, turnover, cost, missing_weight
+
+
+OPTIMIZERS = ('max_sharpe', 'target_risk', 'target_return')
+DEFAULT_OPTIMIZER = OPTIMIZERS[0]
+WEEKLY_SCORE_SCALE = .0025
+
+
+def allocate_return(scores, covariance, sectors, method, market_excess, rf,
+                    cap=.02, sector_cap=.25, annual_return=.10):
+    """Use a common market return assumption and a fixed weekly residual tilt."""
+    assets = scores.dropna().index.intersection(covariance.index)
+    empty = pd.Series(dtype=float)
+    if len(assets) * cap < 1 - 1e-9:
+        return empty, 'insufficient eligible stocks'
+    s = scores.loc[assets]
+    if not (s.std(ddof=0) > 0):
+        return empty, 'constant forecast'
+    z = ((s - s.mean()) / s.std(ddof=0)).to_numpy()
+    excess = market_excess + WEEKLY_SCORE_SCALE * z
+    sector = pd.Series(assets.map(lambda x: sectors.get(x, 'Unknown')))
+    matrix = covariance.loc[assets, assets].to_numpy()
+    # Work in percentage units for conditioning. Columns map weights to risk.
+    root = np.linalg.cholesky(matrix + np.eye(len(assets)) * 1e-12).T * 100
+    w = cp.Variable(len(assets))
+    if method == 'max_sharpe':
+        # Homogeneous form. A solution exists only with positive excess return.
+        scale = cp.Variable(nonneg=True)
+        objective_constraint = (100 * excess) @ w == 1
+    elif method == 'target_return':
+        scale = 1
+        objective_constraint = (100 * (excess + rf)) @ w >= 100 * ((1 + annual_return)**(1/52) - 1)
+    else:
+        raise ValueError(f'Unknown return optimizer {method}')
+    constraints = [w >= 0, w <= cap * scale, cp.sum(w) == scale, objective_constraint]
+    constraints.extend(cp.sum(w[group.to_numpy()]) <= sector_cap * scale
+                       for _, group in sector.groupby(sector).groups.items())
+    problem = cp.Problem(cp.Minimize(cp.sum_squares(root @ w)), constraints)
+    problem.solve(solver='CLARABEL')
+    if w.value is None:
+        return empty, problem.status
+    solution = np.maximum(w.value, 0)
+    weights = pd.Series(solution / solution.sum(), index=assets)
+    weights = weights[weights > 1e-8]
+    assert abs(weights.sum() - 1) < 1e-5 and weights.max() <= cap + 1e-6
+    assert weights.groupby(lambda x: sectors.get(x, 'Unknown')).sum().max() <= sector_cap + 1e-6
+    if method == 'target_return':
+        assert weights.dot(pd.Series(excess + rf, index=assets).loc[weights.index]) >= (1 + annual_return)**(1/52) - 1 - 1e-7
+    else:
+        assert weights.dot(pd.Series(excess, index=assets).loc[weights.index]) > 0
+    return weights, problem.status

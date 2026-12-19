@@ -10,7 +10,8 @@ from threadpoolctl import threadpool_limits
 
 from equity_speed import ArrayCache, cached_ff5, weekly_forecasts
 from models import MLAlphaPredictor
-from portfolio import allocate, holding_return, weekly_covariance
+from portfolio import (DEFAULT_OPTIMIZER, OPTIMIZERS, allocate, allocate_return,
+                       holding_return, weekly_covariance)
 from signals import BETAS, FACTORS, build_target, compute_technical_features, select_universe
 
 END = pd.Timestamp('2020-11-20')
@@ -75,9 +76,11 @@ def forecast(cache, x, y, returns, dates, workers):
     return pd.DataFrame(result).T.reindex(columns=returns.columns)
 
 
-def simulate(scores, history, target, returns, factors, sectors):
+def simulate(scores, history, target, returns, factors, sectors, optimizers):
     books, weights = [], {}
-    prev = {key: pd.Series(dtype=float) for key in ['ensemble','historical_alpha']}
+    prev = {(method, name): pd.Series(dtype=float) for method in optimizers
+            for name in ('ensemble', 'historical_alpha')}
+    market_excess = (factors.Market - factors.RF).rolling(156).mean()
     for t in scores.index:
         common = scores.loc[t].notna() & history.loc[t].notna()
         universe = scores.columns[common]
@@ -85,28 +88,34 @@ def simulate(scores, history, target, returns, factors, sectors):
         held = t + pd.Timedelta(days=7)
         for name, signal in [('ensemble', scores.loc[t,universe]),
                              ('historical_alpha', history.loc[t,universe])]:
-            weights[name,t], status = allocate(signal,cov,sectors)
-            w = weights[name,t]
-            prev[name], gross, turnover, cost, missing = holding_return(prev[name],w,returns.loc[held])
             outcome = target.loc[t,universe]
             ic = signal.corr(outcome,method='spearman')
-            residual = w.dot(outcome.reindex(w.index).fillna(0))
-            books.append(dict(holding_week=held, signal=name, rank_ic=ic,
-                              ic_stocks=int(outcome.notna().sum()), positions=len(w), status=status,
-                              gross=gross, net=gross-cost, residual=residual, turnover=turnover,
-                              cost=cost, missing_weight=missing, market=factors.at[held,'Market'],
-                              rf=factors.at[held,'RF']))
-    return pd.DataFrame(books), pd.DataFrame(weights).T.rename_axis(['signal','signal_week'])
+            for method in optimizers:
+                if method == 'target_risk':
+                    w, status = allocate(signal, cov, sectors)
+                else:
+                    w, status = allocate_return(signal, cov, sectors, method,
+                                                market_excess.at[t], factors.at[t,'RF'])
+                weights[method,name,t] = w
+                previous = prev[method,name]
+                prev[method,name], gross, turnover, cost, missing = holding_return(previous,w,returns.loc[held])
+                residual = w.dot(outcome.reindex(w.index).fillna(0))
+                books.append(dict(holding_week=held, optimizer=method, signal=name, rank_ic=ic,
+                                  ic_stocks=int(outcome.notna().sum()), positions=len(w), status=status,
+                                  gross=gross, net=gross-cost, residual=residual, turnover=turnover,
+                                  cost=cost, missing_weight=missing, market=factors.at[held,'Market'],
+                                  rf=factors.at[held,'RF']))
+    return pd.DataFrame(books), pd.DataFrame(weights).T.rename_axis(['optimizer','signal','signal_week'])
 
 
 def summarize(book):
     result=[]
-    for name,g in book.groupby('signal',sort=False):
+    for (method,name),g in book.groupby(['optimizer','signal'],sort=False):
         r=g.net
         excess=r-g.rf
         equity=np.r_[1.,(1+r).cumprod().to_numpy()]
         drawdown=(equity/np.maximum.accumulate(equity)-1).min()
-        result.append(dict(signal=name,weeks=len(g),invested=int(g.positions.gt(0).sum()),
+        result.append(dict(optimizer=method,signal=name,weeks=len(g),invested=int(g.positions.gt(0).sum()),
                            mean_ic=g.rank_ic.mean(),total_return=equity[-1]-1,
                            cagr=equity[-1]**(52/len(g))-1,
                            volatility=r.std()*np.sqrt(52),
@@ -114,10 +123,13 @@ def summarize(book):
                            max_drawdown=drawdown,weekly_turnover=g.turnover.mean(),
                            mean_residual=g.residual.mean(),cost=g.cost.sum(),
                            market_return=(1+g.market).prod()-1))
-    return pd.DataFrame(result).set_index('signal')
+    return pd.DataFrame(result).set_index(['optimizer','signal'])
 
 
-def run(data, out, mode, workers=8, add_history=False):
+def run(data, out, mode, workers=8, add_history=False, optimizer=DEFAULT_OPTIMIZER):
+    optimizers = OPTIMIZERS if optimizer == 'all' else (optimizer,)
+    if any(method not in OPTIMIZERS for method in optimizers):
+        raise ValueError(f'Unknown optimizer {optimizer}')
     from hashlib import sha256
     from tempfile import NamedTemporaryFile
     out=Path(out)
@@ -128,14 +140,14 @@ def run(data, out, mode, workers=8, add_history=False):
     source = Path(__file__).parent
     revisions = tuple(sha256((source/name).read_bytes()).hexdigest()
                       for name in ['backtest.py','signals.py','portfolio.py','models.py','equity_speed.py'])
-    key = cache.path('backtest', (mode,add_history,tuple(sorted(sectors.items()))),
+    key = cache.path('backtest', (mode,add_history,optimizers,tuple(sorted(sectors.items()))),
                      (prices,returns,factors), (dates.to_numpy(),), revisions=revisions)
     if mode == 'top100':
         membership = select_universe(raw, calendar, returns.index, mode)
         key = cache.path('backtest', (key.stem,), (membership,))
     saved = key.with_suffix('.parquet')
     label = f'{mode}_with_history' if add_history else mode
-    coeff = None
+    result_label = f'{label}_{optimizer}'
     if saved.exists():
         print(f'{label}: complete backtest cache hit',flush=True)
         book=pd.read_parquet(saved)
@@ -146,10 +158,11 @@ def run(data, out, mode, workers=8, add_history=False):
             assert members.loc[dates].sum(axis=1).eq(100).all()
         print(f'{label}: {len(dates)} forecasts; first signal {dates[0].date()}',flush=True)
         scores=forecast(cache,x,y,returns,dates,workers)
-        book,weights=simulate(scores,history,target,returns,factors,sectors)
+        with threadpool_limits(limits=1):
+            book,weights=simulate(scores,history,target,returns,factors,sectors,optimizers)
         out.mkdir(parents=True,exist_ok=True)
         scores.to_parquet(out/f'{label}_forecasts.parquet')
-        weights.to_parquet(out/f'{label}_weights.parquet')
+        weights.to_parquet(out/f'{result_label}_weights.parquet')
         members.loc[dates].to_parquet(out/f'{label}_membership.parquet')
         saved.parent.mkdir(parents=True,exist_ok=True)
         with NamedTemporaryFile(dir=saved.parent,suffix='.parquet',delete=False) as f:
@@ -159,10 +172,10 @@ def run(data, out, mode, workers=8, add_history=False):
             pending.replace(saved)
         finally:
             pending.unlink(missing_ok=True)
-    assert len(book)==2*len(dates) and book.holding_week.max()==END
+    assert len(book)==2*len(dates)*len(optimizers) and book.holding_week.max()==END
     summary=summarize(book)
-    book.to_csv(out/f'{label}_weekly.csv',index=False)
-    summary.to_csv(out/f'{label}_summary.csv')
+    book.to_csv(out/f'{result_label}_weekly.csv',index=False)
+    summary.to_csv(out/f'{result_label}_summary.csv')
     print(summary.round(5).to_string(),flush=True)
     return summary
 
@@ -172,9 +185,10 @@ if __name__ == '__main__':
     parser.add_argument('--data-dir',type=Path,default=Path('.'))
     parser.add_argument('--out-dir',type=Path,default=Path('outputs/assignment_comparison'))
     parser.add_argument('--universe',choices=['all','top100','both'],default='both')
+    parser.add_argument('--optimizer',choices=[*OPTIMIZERS,'all'],default=DEFAULT_OPTIMIZER)
     parser.add_argument('--workers',type=int,default=8)
     parser.add_argument('--add-history',action='store_true')
     args=parser.parse_args()
     modes=['top100','all'] if args.universe=='both' else [args.universe]
     for mode in modes:
-        run(args.data_dir,args.out_dir,mode,args.workers,args.add_history)
+        run(args.data_dir,args.out_dir,mode,args.workers,args.add_history,args.optimizer)
