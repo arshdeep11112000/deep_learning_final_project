@@ -4,7 +4,7 @@
 
 The project supports a comparison of the models actually tested. The strongest neural covariance forecast beat simple benchmarks and lost to multiscale on every later development year. There is a smaller, fragile signal favoring variational training over the deterministic network. Trading results are too imprecise to establish economic equivalence. The highest-value missing test is whether a neural model adds information **given the same strong starting forecast and inputs**.
 
-The scope is the covariance component of this strategy. The updated residual alpha ensemble is a common input to the trading test. These data do not settle whether deep learning can improve alpha prediction or trading generally. The [assignment](upstream/final_project_assignment.md) explicitly permits negative results and emphasizes validation, ablations and analysis.
+The scope is the covariance component of this strategy. The updated residual alpha ensemble is a common input to the trading test. These data do not settle whether deep learning can improve alpha prediction or trading generally. The [assignment](../final_project_assignment.md) explicitly permits negative results and emphasizes validation, ablations and analysis.
 
 ## What the audit verified
 
