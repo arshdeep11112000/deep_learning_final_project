@@ -19,6 +19,19 @@ FIRST_HOLDING = pd.Timestamp('2018-11-09')
 LOOKBACK = 104
 
 
+def total_prices(close, distributions):
+    """Split-adjusted units, reinvest on ex-date. Same corrections as covariance_study."""
+    close = close.where(close.gt(0))
+    distributions = distributions.copy()
+    if 'QCOM' in close and pd.Timestamp('1998-09-25') in close.index:
+        distributions.loc['1998-09-25','QCOM'] = 0
+    if 'F' in close and pd.Timestamp('2000-08-03') in close.index:
+        distributions.loc['2000-08-03','F'] = (
+            close.loc['2000-08-02','F'] * 1.0982 - close.loc['2000-08-03','F'])
+    assert not (distributions.fillna(0).ne(0) & close.isna()).any().any()
+    return close * (1 + distributions / close).cumprod()
+
+
 def read_inputs(data):
     with (data / 'FamaFrench_5_Factors_daily_returns.csv').open() as f:
         fields = next(f).strip().split(',')
@@ -30,11 +43,12 @@ def read_inputs(data):
     daily = daily.astype(float) / 100
     raw = pd.read_parquet(
         data / 'sp500_prices_with_metadata.parquet',
-        columns=['date','ticker','adj_close','close_unadj','volume'],
+        columns=['date','ticker','adj_close','close_unadj','volume','dividends'],
         filters=[('date','>=',daily.index[0].to_pydatetime()), ('date','<=',END.to_pydatetime())])
     raw = raw[raw.date.isin(daily.index)]
     close = raw.pivot(index='date', columns='ticker', values='adj_close').reindex(daily.index)
-    prices = close.ffill(limit=5).resample('W-FRI').last()
+    distributions = raw.pivot(index='date', columns='ticker', values='dividends').reindex_like(close)
+    prices = total_prices(close, distributions).resample('W-FRI').last()
     returns = prices.pct_change(fill_method=None).iloc[1:]
     assert returns.index[-1] == END and END < pd.Timestamp('2020-11-24')
     factors = (daily.add(1).resample('W-FRI').prod() - 1).loc[returns.index]
