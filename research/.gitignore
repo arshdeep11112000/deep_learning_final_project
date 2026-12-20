@@ -1,0 +1,4 @@
+data/
+.venv/
+.uv-cache/
+*.py[cod]
