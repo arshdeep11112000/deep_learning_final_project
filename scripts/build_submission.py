@@ -30,7 +30,7 @@ def details(title,file,*names):
 md("""
 # Does deep learning improve a systematic equity strategy?
 
-**Development study · 100 stocks · 104 weekly decisions · November 2016 through October 2018**
+**Development study · 100 stocks · 104-week main experiment · 616-week robustness check ending October 2018**
 
 We test two ways a neural model could help. Can it rank next week's factor-adjusted returns? Can it estimate risk well enough to change what we own? We compare both replacements separately and together, then remove components to see which ones matter.
 
@@ -270,7 +270,124 @@ display(cadence_stats[required+['FeesBP']].round(4))
 display(cadence_deltas.round(3))  # gain, lo and hi are net basis points per year
 """)
 md("""
-## 8 · Interpretation
+## 8 · What could hide a genuine improvement?
+
+We conducted five exploratory checks after the initial comparison. Their outcomes did not change the original specifications or the multiple-testing family. The default notebook uses the supplementary fit archives and recomputes the matched comparisons. See [ADEQUACY.md](ADEQUACY.md) for the full protocol.
+
+### 8.1 · Can the networks learn a strong signal?
+
+We deliberately overfit a single training week, then train on a known combination of momentum, reversal, a nonlinear interaction and lagged momentum with additive noise. A dotted line marks the best epoch on validation. The table reports Spearman correlation on 26 later weeks against the true planted score or the observed residual. Placebo and shuffled are the respective controls with training and validation labels permuted within dates. Tiny R² measures the one-week fit against predicting zero.
+""")
+code("""
+import audit_summary as study
+from IPython.display import Image
+audit = study.OUT
+display(pd.read_csv(audit/'learning.csv',index_col=0).round(4))
+display(Image(filename=str(audit/'learning.png'),width=1100))
+""")
+md("""
+All but the graph convolution model recovered the strong signal almost perfectly. Removing peer links alone restored its ability to learn the planted stock-specific relationship. Graph averaging can obscure that kind of information. This says little about weak, changing patterns in real markets.
+
+### 8.2 · Does optimizing ranks change the result?
+
+Compare raw percentage-point MSE, cross-sectionally standardized MSE and one minus Pearson correlation. Apply each loss in training and validation. Use forward **Spearman** IC and annualized net basis points for comparison. The paired changes below subtract the raw version of the same architecture.
+""")
+details('Masked and equal-date objective functions','audit_fits','objective')
+code("""
+with np.load(audit/'stage2.npz') as z:
+    np.testing.assert_array_equal(z['dates'],market['dates'])
+    objective_scores = signals({k:z[k] for k in z.files if '_' in k})
+objective_ic = {k:rank_ic(x,market['labels']) for k,x in objective_scores.items()}
+objective_net = {k:study.book(market,covs['LW52'],x).net.values for k,x in objective_scores.items()}
+rows = []
+for k, values in objective_net.items():
+    ref = k.split('_')[0]+'_raw'
+    diff = ev.interval((values-objective_net[ref])*52e4,blocks)
+    rows.append(dict(model=k,ic=objective_ic[k].mean(),vs_ml=52e4*(values-net[ev.BASE]).mean(),**diff))
+results = pd.DataFrame(rows).set_index('model')
+np.testing.assert_allclose(results.gain, pd.read_csv(audit/'stage2.csv').bp_gain, atol=.1)
+display(results.round(4))
+display(pd.read_csv(audit/'cross_effects.csv').query("ref=='UpdatedML'").round(2))
+""")
+md("""
+The correlation-trained Cross ensemble stands out. Its gain is sensitive to the order of combining models. Averaging scores before optimization beats the weekly baseline by 312 bp, versus 21 bp when averaging allocated weights. The portfolio using the score ensemble differs by about 15% of capital from the average of the three portfolios. This was investigated after seeing the result.
+
+### 8.3 · Sensitivity to training settings
+
+Change one training choice at a time for six prespecified four-week blocks. Compare like dates within each seed. These blocks are separated in time, so we avoid treating them as one continuous trading history. The follow-up tests two selected observations on remaining dates and other starts.
+""")
+code("""
+screen = pd.read_csv(audit/'stage3.csv')
+display(screen.pivot(index='case',columns='name',values='delta_ic').round(4))
+display(pd.read_csv(audit/'followup.csv')[['name','case','seed','screen','remaining','gain','lo','hi']].round(4))
+""")
+md("""
+### 8.4 · Can simple smoothing account for turnover?
+
+Each week the filter blends the latest standardized ML score with its past value. Every 13 weeks an adaptive rule picks the filter closest to Hybrid's past turnover, starting at 50%. It stayed at 50%. The table subtracts each alternative from Hybrid. The gain column is annualized net bp.
+""")
+code("""
+import audit_smoothing
+smooth = audit_smoothing.evaluate()
+assert abs(smooth.query("model=='EMA1'").CAGR.iloc[0]-stats.loc[ev.BASE,'CAGR']) < 1e-6
+""")
+md("""
+### 8.5 · Historical robustness
+
+The frozen comparison extends UpdatedML and raw Hybrid to January 2007. Earlier weeks are retrospective evidence. Use the identical 25 bp tilt, 2% and 25% caps and 10 bp fees. To keep the homogeneous program feasible during the crisis, floor the common weekly premium at 1 bp, then repeat with 10 bp fixed. The original experiment above is unchanged. The pooled path has one initial purchase. Each separate window starts from cash.
+
+We report 95% paired intervals. Equivalence requires the full 90% interval to fit inside ±100 bp per year for returns or ±0.01 for rank IC. These thresholds are illustrative. An inconclusive difference need not imply equivalence.
+""")
+code("""
+# Recompute the pooled comparison directly from the weekly paths.
+history = pd.read_csv(audit/'history.csv')
+paths = pd.read_csv(audit/'history_weekly.csv',parse_dates=['date'])
+assert paths.date.max()==dates[-1] and paths.date.min()==pd.Timestamp('2007-01-12')
+for policy, part in paths.groupby('policy'):
+    series = part.pivot(index='date',columns='model',values='net')
+    assert len(series)==616 and not series.isna().any().any()
+    change = study.paired(52e4*series.Hybrid,52e4*series.UpdatedML)
+    check = history.query("period=='pooled' and policy==@policy and block==12").iloc[0]
+    np.testing.assert_allclose([change[k] for k in ['gain','lo','hi']],check[['gain','lo','hi']].astype(float),atol=1e-6)
+display(history.query('block==12')[['policy','period','weeks','gain','lo','hi','net_equiv',
+                                    'ic_gain','ic_lo','ic_hi','ic_equiv']].round(4))
+display(history.query("block==12 and policy=='floor'").set_index('period')[
+    [name+'_'+metric for name in ['UpdatedML','Hybrid'] for metric in required]].T.round(4))
+""")
+md("""
+### 8.6 · Does the historical advantage survive smoothing?
+
+The extended comparison turned positive, so we repeated the same causal filter over all 616 weeks. This post hoc control uses past turnover to target Hybrid's trading intensity. It never chooses a filter by profitability.
+""")
+code("""
+long = pd.read_csv(audit/'long_control.csv')
+display(long.query("policy=='floor'")[['model','CAGR','Sharpe','Turnover','gross_bp','fee_saving','gain','lo','hi']].round(4))
+weekly_long = pd.read_csv(audit/'long_control_weekly.csv',parse_dates=['date'])
+full = weekly_long.query("policy=='floor'").pivot(index='date',columns='model',values='net')
+np.testing.assert_array_equal(full.index.values,series.index.values)
+costs = pd.read_csv(audit/'long_costs.csv')
+fig,(ax,dx) = plt.subplots(1,2,figsize=(11,3.9),layout='constrained')
+for name,label,color in [('UpdatedML','Weekly ML',colors[0]),('Adaptive','Smoothed ML',colors[2]),
+                         ('Hybrid','Hybrid',colors[1])]:
+    ax.plot((1+full[name]).cumprod(),label=label,color=color,lw=1.5)
+    if name!='Hybrid':
+        points = costs[(costs.policy=='floor') & (costs.model==name)]
+        delta = 52e4*(full.Hybrid-full[name])
+        np.testing.assert_allclose(delta.mean(),points.loc[points.cost==10,'gain'],atol=1e-6)
+        dx.plot(points.cost,points.gain,'o-',color=color,label='Hybrid less '+label)
+ax.set_title('Net wealth of one dollar')
+dx.set_title('Annualized net advantage of Hybrid')
+dx.axhline(0,color='black',lw=.8)
+dx.set_ylabel('Basis points per year')
+dx.set_xlabel('Trading cost in bp per dollar')
+for chart in (ax,dx):
+    chart.legend(fontsize=8)
+plt.show()
+""")
+md("""
+## 9 · Interpretation
+
+The longer period changes the conclusion for a single comparison. Hybrid gained 171 bp per year against weekly ML, with a paired 95% interval of +10 to +327 bp. Fee savings explain 135 bp. Against smoothed ML the gain was −32 bp [−200, +131]. We cannot establish practical equivalence or a distinct neural advantage. The original five contrasts concern only the 104-week study.
 
 Four-week ML lowers average turnover from 55.3% to 51.0%. Hybrid reaches 30.8%. Its net gain over four-week ML is 128 bp per year, including 105 bp of fee savings, with a paired interval of −296 to +507 bp. Refitting less frequently explains only part of the cost difference.
 
@@ -305,8 +422,9 @@ if __name__=='__main__':
     if '--execute' in sys.argv:
         charts=[o.data['image/png'] for c in book.cells for o in c.get('outputs',[])
                 if 'image/png' in o.get('data',{})]
-        for name,data in zip(['calibration','wealth','paired'],charts,strict=True):
+        for name,data in zip(['calibration','wealth','paired'],charts[:3],strict=True):
             (root/'reports/integration'/f'{name}.png').write_bytes(base64.b64decode(data))
+        (root/'reports/adequacy/history.png').write_bytes(base64.b64decode(charts[-1]))
     nb.write(book,target)
     print(target,len(book.cells),'cells')
 

@@ -7,7 +7,7 @@ import re
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'outputs/submission'
 OUT.mkdir(parents=True,exist_ok=True)
-TARGET=OUT/'equity_strategy_development.zip'
+TARGET=OUT/'equity_strategy_audited.zip'
 # Explicit folder and filename allowlist keeps unrelated historical artifacts out.
 FILES=['systematic_equity_strategy.ipynb','REPORT.md','INTEGRATION.md','INTEGRATION_LOG.md',
        'RESEARCH_CHANGES.md','requirements-integration.txt','final_project_assignment.md',
@@ -23,6 +23,17 @@ EVIDENCE=[
     'effects.csv','contrasts.csv','ic.csv','weekly_ic.csv','sensitivity.csv','seeds.csv',
     'cadence_metrics.csv','cadence_effects.csv']
 paths=FILES+[name+'.py' for name in MODULES]+['reports/integration/'+name for name in EVIDENCE]
+paths+=['ADEQUACY.md','scripts/audit_pipeline.py','tests/test_adequacy.py']
+paths+=['audit_'+n+'.py' for n in ('fits','learning','grid','attribution','smoothing','history','summary','followup')]
+paths+=['reports/adequacy/'+n for n in (
+    'learning.png','learning.csv','stage2.csv','stage2_training.csv','stage2_ic.csv','stage2_weekly.csv','stage2.npz',
+    'stage3.csv','stage3_training.csv','stage3_ic.csv','stage3.npz','smoothing.csv','smoothing_weekly.csv',
+    'cross_effects.csv','cross_averaging.csv','cross_weekly.csv','history.csv','history.npz','history_years.csv',
+    'history_weekly.csv','followup.npz','followup.csv','history.png',
+    'long_control_weekly.csv','long_control.csv','long_costs.csv')]
+paths.append('audit_long_control.py')
+paths+=['reports/adequacy/'+n+'_'+s+'.csv' for n in ('MLP','Cross','Temporal','Hybrid','GCN','SelfGCN','GAT')
+        for s in ('checks','curve')]
 start="""# Systematic equity strategy · development study
 
 Read [REPORT.md](REPORT.md) and open [the executed notebook](systematic_equity_strategy.ipynb).

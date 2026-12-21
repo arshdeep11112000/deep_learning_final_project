@@ -1,8 +1,8 @@
 # Does deep learning improve a systematic equity strategy?
 
-**Development analysis · 100 stocks · 104 weekly returns from November 4, 2016 to October 26, 2018**
+**Development analysis · 100 stocks · 104-week main comparison and 616-week historical check ending October 26, 2018**
 
-**Keep the updated ML model with 52-week Ledoit–Wolf as the reference.** None of five planned neural replacements improved net returns on this sample. The clearest practical difference was lower turnover from the neural alpha models. Both neural risk estimates improved a covariance loss over basic shrinkage but failed to beat a stronger conventional estimator on that loss. The assignment holdout remains closed.
+**The Hybrid Transformer beat weekly ML over the longer sample, but its advantage disappeared against a simple smoothing control.** Lower fees accounted for 135 of its 171 basis points of annual net improvement. None of the original five planned neural replacements improved net returns over the shorter sample. Both neural risk estimates improved a covariance loss over basic shrinkage but failed to beat a stronger conventional estimator on that loss. The assignment holdout remains closed.
 
 This study separates two decisions. First, can neural models rank next week's returns after controlling for five factors? Second, does neural denoising produce a better estimate of the risks of holding these stocks together? A better forecast can fail to improve an implementable strategy. We therefore score the forecasts directly and pass them through the same constrained optimizer.
 
@@ -130,12 +130,44 @@ After observing those fee savings, we changed only the baseline refit schedule. 
 
 Weekly turnover fell from 55.3% to 51.0%, saving 22 bp a year. Hybrid still turned over just 30.8%. Against four-week ML it gained 23 bp gross and saved 105 bp in fees, for +128 bp net [−296, 507]. Refit frequency alone explains little of the observed fee gap. The remaining difference could reflect the training target, model structure or features used over time. This [post hoc comparison](reports/integration/cadence_effects.csv) cannot isolate the value of attention.
 
+## Can the networks learn, and does the training task matter?
+
+These five supplemental checks followed the main experiment. We separated training failures, weak ranking signal and implementation costs. See [the audit record](ADEQUACY.md) for the design and individual results.
+
+**1. Learning checks.** With dropout disabled, five of six networks fit a single training week almost perfectly. On a separate test, they recovered an intentionally strong planted signal on 26 subsequent weeks with mean rank correlations of 0.99. Graph convolution reached only 0.50, rising to 0.99 after removing peer edges. Repeated averaging can obscure stock-specific signals. Real-label performance was close to a shuffled-label control on this split. This positive control shows capacity to learn a strong pattern. A single permutation cannot establish that the real signal is zero.
+
+![First split training and validation loss for real and planted outcomes](reports/adequacy/learning.png)
+
+**2. Training objectives.** Standardized MSE and correlation loss both address the disconnect between raw residual errors and cross-sectional allocation. All six changes in rank IC and net return against the corresponding raw model had paired intervals spanning zero. The most interesting case, correlation-trained Cross, gained 312 bp annually against weekly ML [−31, 626]. Its three starts individually ranged from −61 to +44 bp. Averaging their portfolio weights delivered just +21 bp. Averaging forecasts first changed about 15% of capital relative to averaging weights. The result illustrates how the optimizer interacts with an ensemble and why this selected result needs independent replication.
+
+**3. Sensitivity.** We varied training history, learning rate and regularization in six four-week blocks at a common seed. No setting reliably improved all architectures. Weaker regularization improved Hybrid in all six blocks, and a higher learning rate improved Cross in five. Both observations were selected from 18 comparisons.
+
+**4. Turnover.** A simple exponential average of standardized ML forecasts, with its smoothing weight selected from past turnover alone, yielded 32.9% weekly turnover in the 104-week period. Hybrid yielded 30.8%. Their CAGRs were 14.89% and 13.85%, respectively. The paired annualized net difference for Hybrid was −93 bp [−473, 254].
+
+### 5. A longer comparison changes the result
+
+We froze weekly UpdatedML and the original raw-loss Hybrid, both using LW52, before testing alternate objectives. We added 512 earlier weeks back to January 12, 2007. Each earlier model fit used only information available at that time. This is a retrospective robustness check on development data. The earlier years were available during prior research. The original maximum Sharpe program requires positive expected excess at a feasible portfolio. A floor of one weekly bp on the common market input affected 121 of the 616 weeks, none in the original sample. A second run used 10 bp fixed throughout. No crisis weeks were discarded.
+
+| Long-period strategy | CAGR | Sharpe | Sortino | Max DD | Calmar | Win rate | Turnover |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| UpdatedML | 9.18% | 0.55 | 0.80 | −47.07% | 0.20 | 57.0% | 54.11% |
+| Hybrid | 10.93% | 0.62 | 0.91 | −46.27% | 0.24 | 58.4% | 28.06% |
+| Smoothed ML, post hoc | 11.36% | 0.66 | 0.96 | −47.75% | 0.24 | 58.3% | 26.88% |
+
+Hybrid beat weekly ML by **171 bp a year net [10, 327]**, with nominal p = 0.035. The earlier period alone contributed a gain of 192 bp per year [18, 369]. The pooled gain remained positive with eight- and 26-week bootstrap blocks and reached 208 bp [36, 381] under the fixed common premium. The largest gains occurred in 2008 and 2013. Excluding those years descriptively reduces the pooled advantage to 79 bp per year. Inference here does not correct for selecting Hybrid after the initial study.
+
+Gross improvement was only 36 bp [−124, 194]. Reducing costs from 10 to 5 bp per traded dollar reduced the net gain to 104 bp [−57, 261]. Rank IC increased by 0.0017 [−0.0105, 0.0139]. Neither net return nor IC met the illustrative equivalence criteria. The respective 90% intervals extended beyond ±100 bp per year and ±0.01 IC.
+
+**We then repeated the turnover control over all 616 weeks.** Every 13 weeks, choose the ML filter closest to past Hybrid turnover, with a timing buffer. Include actual switching costs. No return information determines the filter choice. Hybrid trailed this control by 32 bp [−200, 131], including a 26 bp gross shortfall. With the fixed market premium they were within one bp per year. The control uses Hybrid's past turnover as a target. A fixed 50% filter requiring no Hybrid inputs also came close, trailing Hybrid by 27 bp [−127, 175]. [Historical estimates](reports/adequacy/history.csv) · [Filter comparisons](reports/adequacy/long_control.csv)
+
+![Long-term net wealth and sensitivity to execution cost](reports/adequacy/history.png)
+
 ## Limits and decision
 
-We would retain UpdatedML / LW52 for comparison and treat the hybrid model as a hypothesis about turnover. The VAE and diffusion estimates show that denoising can improve covariance forecasts without improving this strategy. These results cover specific architectures, constraints, years and training budgets. They cannot establish an upper bound on neural performance.
+We would retain weekly ML as the original baseline and include a predetermined exponential smoother in future comparisons. Hybrid improved implementation costs, but a simple filter reproduced most of that advantage. The VAE and diffusion estimates show that denoising can improve covariance forecasts without improving this strategy. These findings cover specific architectures, constraints, years and training budgets. They cannot establish an upper bound on neural performance.
 
 The effective sample is small. Shared market shocks link stocks, training windows overlap, and there are only about nine 12-week blocks. Of 780 neural alpha fits, 277 selected the first epoch and the median selected epoch was two. Early stopping, dropout, regularization, purges, graph controls and seed averaging limit overfitting. Early stopping could also miss slowly learned structure. The experiments build on prior development work, and adjustment across five comparisons cannot erase earlier design search. The integrated run excludes the assignment period. We make no claim that prior team research was blind to it.
 
-If time permits, compare Hybrid to a simple smoothed ML score at similar turnover to test whether those fee savings require deep learning. Freeze any later comparison before looking at new dates.
+Freeze any later comparison before looking at new dates. The longer evaluation is limited to the alpha comparison with LW52. It cannot establish how the covariance models would perform in a crisis.
 
 [Notebook](systematic_equity_strategy.ipynb) · [All 37 portfolios](reports/integration/metrics.csv) · [Paired tests](reports/integration/contrasts.csv) · [Implementation effects](reports/integration/effects.csv) · [Seed checks](reports/integration/seeds.csv) · [Sensitivity](reports/integration/sensitivity.csv) · [Reproduction guide](INTEGRATION.md)

@@ -20,12 +20,18 @@ To rebuild from the provided source files, extract the tracked price zip to the 
 python integrated_run.py full
 python integrated_cadence.py
 python scripts/audit_inputs.py
+python scripts/audit_pipeline.py
+python audit_followup.py
+python audit_attribution.py
+python audit_long_control.py
 python scripts/build_submission.py --execute
 python -m unittest discover -s tests
 python scripts/package_submission.py
 ```
 
-The generator without --execute compiles and validates a draft under outputs/integration. With --execute it runs a fresh Python kernel and writes the named notebook and report figures only after successful execution. Edit scripts/build_submission.py to keep narrative and the executable notebook synchronized. The collapsible source sections are generated from the same code used in fitting. The packaging script builds outputs/submission/equity_strategy_development.zip with a single executed notebook, report, modules, integration tests and development results. It excludes legacy notebooks and raw source prices.
+The generator without --execute compiles and validates a draft under outputs/integration. With --execute it runs a fresh Python kernel and writes the named notebook and report figures only after successful execution. Edit scripts/build_submission.py to keep narrative and the executable notebook synchronized. The collapsible source sections are generated from the same code used in fitting. The packaging script builds outputs/submission/equity_strategy_audited.zip with a single executed notebook, report, modules, integration tests and development results. It excludes legacy notebooks and raw source prices.
+
+The original 104-week study and later 616-week robustness comparison end on the same date. [ADEQUACY.md](ADEQUACY.md) describes the five extra experiments. RETRAIN in the notebook controls the original study only. Supplementary fits are an expensive separate CLI stage. Notebook replay uses the included supplementary archives, including weekly evidence for the long period. Run the full CLI sequence above to regenerate everything. The stage runner starts up to four workers. On machines with limited memory use the individual modules and commands in scripts/audit_pipeline.py sequentially instead.
 
 ## Restart by stage
 
