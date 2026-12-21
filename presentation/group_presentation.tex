@@ -312,8 +312,8 @@
 \end{frame}
 
 %---------------------------------------------------------------- QLIKE
-\begin{frame}{Why score the matrix before testing a portfolio?}
-  \sub{Portfolio volatility tests one mix of stocks. QLIKE tests the whole forecast.}
+\begin{frame}{The VAE improved QLIKE but slightly increased pairwise error}
+  \sub{QLIKE measures risk across the whole matrix}
   Portfolio caps can force two models to hold similar weights. QLIKE lets us compare risk
   forecasts before those rules apply. It penalizes large moves in combinations predicted to be safe.
   \[
@@ -339,12 +339,12 @@
 \end{frame}
 
 %---------------------------------------------------------------- Room to improve
-\begin{frame}{How much room was left to improve the VAE?}
-  \sub{We tried adding more recent information}
+\begin{frame}{Adding recent daily returns lowered QLIKE by 0.079}
+  \sub{A blend of weekly and daily estimates beat the VAE alone}
   We kept 75\% of the VAE correlation estimate and gave 25\% weight to correlations
   from 60 trading days. Using the previous 60 days lowered QLIKE by \textbf{0.079} versus the VAE alone.
   \par\medskip
-  \sub{How much more would we gain if we could see the future?}
+  \sub{Including the week being scored inflated the apparent gain nearly tenfold}
   \centering
   \begin{tikzpicture}[font=\footnotesize]
     \node at (4.2,1.7) {Earlier days};
@@ -387,16 +387,15 @@
     \bottomrule
   \end{tabular}
   \par\medskip\raggedright
-  \sub{Did the models capture the risk of stocks moving together?}
-  The VAE improved QLIKE by 0.195 (95\% interval 0.023 to 0.364). Yet both underestimated risk along the strongest shared pattern of stock returns.
-  Ledoit--Wolf forecast 67\% of realized risk there and the VAE forecast 70\%.
+  \sub{Both models underestimated how strongly stocks moved together}
+  The VAE improved QLIKE by 0.195 (95\% interval 0.023 to 0.364). Along the strongest shared pattern of returns, Ledoit--Wolf predicted 67\% of realized risk and the VAE predicted 70\%.
   \foot{This follow-up uses an already reviewed window. We measured both forecasts along the same leading direction of the 104-week Ledoit--Wolf correlation matrix. The volatility difference had a 95\% interval of $-0.48$ to $+0.76$ percentage points.}
   \note{(0:40) Here we switched from the changing development universe to Part B's fixed list of 100 names and its 52-week benchmark. The largest direction changes weekly. We compare predicted and realized root mean square moves in this common direction. This illustrates why aggregate accuracy can miss a risk relevant to a long-only investor. It does not identify the sole cause of the portfolio result.}
 \end{frame}
 
 %---------------------------------------------------------------- Constraints
 \begin{frame}{The stock cap made the two portfolios much more alike}
-  \sub{How much capital would we move to switch from Ledoit--Wolf to the VAE?}
+  \sub{Removing both caps raised the share of capital reallocated from 10.6\% to 42.0\%}
   We reran the optimizer on the same forecasts with four sets of limits.
   We measured the share of capital that would have to change stocks on each date.
   \par\medskip
@@ -422,11 +421,9 @@
 \end{frame}
 
 %---------------------------------------------------------------- Fees
-\begin{frame}{Extra trading cost the VAE about 4 basis points a year}
-  \sub{Back under the original caps, how much did each portfolio trade?}
-  Ledoit--Wolf traded 9.58\% of capital per week. The VAE traded 10.41\%.
-  At 10 basis points per dollar traded, the difference added about 4.3 basis points
-  to annual costs.
+\begin{frame}{Extra fees reduced the VAE's annual return advantage by 4.3 bp}
+  \sub{Weekly turnover rose from 9.58\% to 10.41\% under the original caps}
+  The VAE traded an extra 0.83\% of capital each week. At 10 basis points per dollar traded, fees absorbed about 7\% of its gross return advantage.
   \par\medskip
   \sub{VAE minus Ledoit--Wolf, annualized average return}
   \centering
@@ -437,32 +434,31 @@
     \draw[arr] (a)--(b);\draw[arr] (b)--(c);
   \end{tikzpicture}
   \par\medskip\raggedright
-  \sub{Did fees explain the risk result?}
+  \sub{Trading costs barely changed the volatility gap}
   The VAE's volatility was about 0.20 percentage points higher both before and after fees.
-  Extra trading reduced its observed return advantage by about 7\%, but had little effect on risk.
+  The 61 bp net return advantage was too uncertain to establish a reliable improvement.
   \foot{One basis point is 0.01 percentage points. We annualize the mean weekly return difference by multiplying by 52. This differs from compound growth. The paired 95\% interval after costs was $-128$ to $+255$ bp a year.}
   \note{(0:30) Weekly turnover includes buys, sales, exits, the initial purchase and changes in holdings from price moves. Extra trading consumed a small part of the observed gain. The return interval is wide enough to include a loss, so we cannot conclude that the VAE reliably improved returns.}
 \end{frame}
 
 %---------------------------------------------------------------- Conclusion
-\begin{frame}{What did the three deep learning approaches add?}
-  \sub{1. Transformers and learned portfolios}
-  Attention beat the simpler neural network in only 1 of 9 portfolio comparisons.
-  Learned stock tilts added 0.34 percentage points of annual growth to the ETF,
+\begin{frame}{None of the three approaches consistently beat simpler alternatives}
+  \sub{1. Attention beat the simpler network in only 1 of 9 comparisons}
+  The best long-only Transformer earned 11.05\% a year versus 11.48\% for the simpler network. Learned stock tilts added 0.34 percentage points of annual growth to the ETF,
   with no clear statistical advantage.
   \par\bigskip
-  \sub{2. Graph attention}
+  \sub{2. Sector and correlation links did not improve graph forecasts}
   Linking stocks by sector and correlation gave a rank correlation of 0.019
   between forecasts and outcomes. The same network reached 0.024 with no links
   and 0.021 with random links.
   \par\bigskip
-  \sub{3. Covariance denoising}
+  \sub{3. Better covariance forecasts did not reliably lower portfolio risk}
   The pairwise VAE improved the overall risk forecast. Removing position caps made
   holdings diverge, yet we found no reliable volatility reduction. Extra trading costs
   were small.
   \par\bigskip
   \textbf{For this strategy, we would keep the simpler models.}
-  None of the three approaches demonstrated a consistent advantage over its controls.
+  The extra complexity brought no consistent improvement in realized performance.
   \foot{The final comparison covers 107 weeks including the COVID sell-off. Different universes, market conditions and trading rules could change these conclusions.}
   \note{(0:35) We tested whether attention, relationships between stocks and a learned risk matrix improved the strategy. Each had a promising result, but simpler controls often captured the gains. Our recommendation is specific to these implementations and this data.}
 \end{frame}
