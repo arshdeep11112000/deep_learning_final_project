@@ -217,6 +217,31 @@
   \note{(1:00) Small average gain; three of five seeds beat the ETF.}
 \end{frame}
 
+%---------------------------------------------------------------- Historical alpha
+\begin{frame}{Lower trading costs explain 79\% of Hybrid's historical gain}
+  \sub{Development study over 616 weeks, January 2007 to October 2018}
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[ybar,width=.98\textwidth,height=4.3cm,bar width=13pt,
+        title={Hybrid minus weekly ML, annualized net return by year},
+        ylabel={Basis points},ymin=-210,ymax=700,ytick={-200,0,200,400,600},
+        xtick=data,xticklabel style={/pgf/number format/1000 sep={}},
+        enlarge x limits=.055,ymajorgrids]
+      \addplot[draw=blue,fill=blue!25] coordinates {
+      (2007,-151)(2008,643)(2009,-62)(2010,186)(2011,345)(2012,92)
+      (2013,606)(2014,27)(2015,175)(2016,-28)(2017,216)(2018,-30)};
+      \draw[black] (axis cs:2006.5,0)--(axis cs:2018.5,0);
+    \end{axis}
+  \end{tikzpicture}
+  \par\raggedright\small
+  \begin{itemize}
+    \item Hybrid gained 171 bp a year (95\% interval 10 to 327). It beat ML by 36 bp before costs and saved 135 bp in trading fees.
+    \item Smoothing the ML forecasts to match Hybrid's past turnover erased the apparent advantage. Hybrid trailed by 32 bp a year (95\% interval $-200$ to $+131$).
+  \end{itemize}
+  \foot{This retrospective comparison used long-only maximum-Sharpe portfolios and 52-week Ledoit--Wolf. We selected Hybrid after earlier analysis. Intervals use paired 12-week blocks. The first and last years are partial.}
+  \note{(0:35) Here we change the period and portfolio rule. We use a fixed 100-stock universe and a 25 bp tilt per standardized score. Every 13 weeks, we chose the smoothing rate using past turnover alone. A fixed 50 percent smoother also narrowed the gain to 27 bp, with an interval from minus 127 to plus 175. The two largest gains were in 2008 and 2013.}
+\end{frame}
+
 %---------------------------------------------------------------- Part B: graph models
 \begin{frame}{Linking stocks by sector and correlation did not improve forecast accuracy}
   \sub{Part B, graph attention: the cross-sectional Transformer, limited to linked stocks}
@@ -393,6 +418,36 @@
   \note{(0:50) The VAE versus Sector interval runs from 0.014 to 0.611 points. Neither neural model reliably beat its own deterministic control. Diffusion raised weekly turnover from 8.1 to 9.9 percent versus Direct, costing about nine basis points per year. All paired return intervals include zero.}
 \end{frame}
 
+%---------------------------------------------------------------- Historical covariance
+\begin{frame}{Earlier data also show little benefit from stochastic denoising}
+  \sub{Development study over 304 weeks, January 2013 to October 2018}
+  We used a changing universe of 100 stocks and the same return forecasts for every risk model.
+  A long-only maximum-Sharpe optimizer chose the weights each week.
+  \par\medskip
+  \centering\small
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    Risk model & QLIKE $\downarrow$ & Annual volatility & Sharpe & Annual net return \\
+    \midrule
+    Sector model & $\mathbf{-6.3262}$ & 10.85\% & 1.193 & 13.37\% \\
+    \midrule
+    Deterministic AE & $-6.2801$ & 10.88\% & 1.203 & 13.51\% \\
+    VAE & $-6.2803$ & 10.88\% & 1.204 & 13.51\% \\
+    \midrule
+    Direct network & $-6.2932$ & 10.84\% & 1.186 & 13.27\% \\
+    Diffusion & $-6.2904$ & 10.84\% & 1.176 & 13.16\% \\
+    \bottomrule
+  \end{tabular}
+  \par\medskip\raggedright
+  \sub{Annual net return difference versus each deterministic control}
+  \begin{itemize}
+    \item The VAE gained 0.25 bp (95\% interval $-0.50$ to $+0.99$).
+    \item Diffusion lost 11.23 bp (95\% interval $-23.78$ to $+1.46$). Its QLIKE was worse than the direct network's in all six calendar years.
+  \end{itemize}
+  \foot{We refit annually using earlier data and charge 10 bp per dollar traded. Intervals use paired 12-week blocks. The universe and objective differ from the 107-week test, so we compare models within each study.}
+  \note{(0:40) This is an earlier development study with changing membership and an alpha signal. The sector benchmark again has the lowest QLIKE among the rows shown. The VAE gained 0.0002 in QLIKE versus AE, with an interval crossing zero. Diffusion lost 0.00285 versus Direct. Additional trading cost explains about six basis points of the diffusion shortfall.}
+\end{frame}
+
 %---------------------------------------------------------------- Group conclusion
 \begin{frame}{The simpler models held up across all three tests}
   \begin{columns}[T,onlytextwidth]
@@ -417,7 +472,7 @@
       \small
       \sub{Return forecasts}
       Transformers beat the simpler MLP in only one of nine portfolio comparisons.
-      Learned ETF tilts added 0.34 points of annual growth, with uncertain gains.
+      Over 616 earlier weeks, smoothing ML forecasts closed the gap with Hybrid.
       \par\medskip
       \sub{Graph attention}
       Sector and correlation links produced a rank IC of 0.019, versus 0.024 with no links and 0.021 with random links.
@@ -426,7 +481,7 @@
       We would keep Ledoit--Wolf for this portfolio. Both neural models improved QLIKE, yet both had deeper March drawdowns and neither reliably lowered volatility.
     \end{column}
   \end{columns}
-  \foot{The test covers one fixed 100-stock universe and 107 weeks, including the COVID shock. Other market regimes and portfolio constraints could change the ranking.}
+  \foot{The 107-week final test includes the COVID shock. The longer development studies overlap each other and informed model choices. They give historical context without extending the final test window.}
   \note{(0:35) The key distinction is between forecast accuracy and realized outcomes. The sector model won on QLIKE. During the sell-off all three portfolios drew down roughly 28 percent. We cannot generalize to every strategy or rule out modest benefits.}
 \end{frame}
 \end{document}
