@@ -8,33 +8,33 @@ BETAS = ['beta_mkt', 'beta_smb', 'beta_hml', 'beta_rmw', 'beta_cma']
 def compute_technical_features(prices: pd.DataFrame, returns: pd.DataFrame) -> Dict[str, pd.DataFrame]:
     """
     Compute technical indicators for all stocks.
-    
+
     Returns dictionary of DataFrames, one per feature.
     """
     features = {}
-    
+
     # === Momentum Features ===
     features['mom_4w'] = prices.pct_change(4, fill_method=None)  # 1-month momentum
     features['mom_12w'] = prices.pct_change(12, fill_method=None)  # 3-month momentum
     features['mom_26w'] = prices.pct_change(26, fill_method=None)  # 6-month momentum
     features['mom_52w'] = prices.pct_change(52, fill_method=None)  # 12-month momentum
-    
+
     # === Reversal Features ===
     features['rev_1w'] = -returns  # Short-term reversal (1 week)
     features['rev_2w'] = -prices.pct_change(2, fill_method=None)  # 2-week reversal
-    
+
     # === Volatility Features ===
     features['vol_4w'] = returns.rolling(4).std()
     features['vol_12w'] = returns.rolling(12).std()
     features['vol_26w'] = returns.rolling(26).std()
-    
+
     # Volatility change
     features['vol_change'] = features['vol_4w'] / features['vol_12w'].replace(0, np.nan)
-    
+
     # === Volume Features ===
     # We'll use returns as proxy for volume momentum (simplified)
     features['ret_vol_corr'] = returns.rolling(11).corr(returns.shift(1))
-    
+
     # === RSI ===
     def compute_rsi(prices_series, window=14):
         delta = prices_series.diff()
@@ -42,9 +42,9 @@ def compute_technical_features(prices: pd.DataFrame, returns: pd.DataFrame) -> D
         loss = (-delta.where(delta < 0, 0)).rolling(window).mean()
         rs = gain / loss.replace(0, np.nan)
         return 100 - (100 / (1 + rs))
-    
+
     features['rsi_14'] = prices.apply(lambda x: compute_rsi(x, 14))
-    
+
     # === Bollinger Band Position ===
     bb_window = 20
     bb_std = 2
@@ -53,18 +53,18 @@ def compute_technical_features(prices: pd.DataFrame, returns: pd.DataFrame) -> D
     upper_band = rolling_mean + bb_std * rolling_std
     lower_band = rolling_mean - bb_std * rolling_std
     features['bb_position'] = (prices - lower_band) / (upper_band - lower_band).replace(0, np.nan)
-    
+
     # === MACD Signal ===
     ema_12 = prices.ewm(span=12, adjust=False).mean()
     ema_26 = prices.ewm(span=26, adjust=False).mean()
     macd_line = ema_12 - ema_26
     signal_line = macd_line.ewm(span=9, adjust=False).mean()
     features['macd_signal'] = (macd_line - signal_line) / prices  # Normalized
-    
+
     # === Price Distance from Moving Averages ===
     features['dist_ma_10'] = prices / prices.rolling(10).mean() - 1
     features['dist_ma_50'] = prices / prices.rolling(50).mean() - 1
-    
+
     return features
 
 def zscore_cross_section(df: pd.DataFrame) -> pd.DataFrame:
