@@ -32,3 +32,8 @@
 - Committed primary methods and risk section in REPORT.md. Added gross and fee attribution, active share, tracking error and paired Sharpe intervals to separate forecast quality from implementation. Seven targeted integration tests passed.
 - All first-seed neural fits are cached. The first four data and risk notebook code cells ran with tables and chart in a fresh kernel. The Windows kernel host returned nonzero after displaying all outputs. Verify actual serialized execution counts and images, not just process status, in the final test suite.
 - Added independent log-NAV metric reconstruction, exact training coverage and edge-count checks, primary contrast and notebook validation for the final run. No additional model selection.
+
+## Development checkpoint 5 · 01:12 local
+
+- The matched conventional job finished in 1,369 seconds. All eight snapshot models finished in 2,898 seconds on the overlapping worker. Independently loaded their 702 combined fits. All dates, three seeds and eligibility masks agree. Every weekly score has nonzero cross-sectional dispersion. GAT and the randomized control match edge counts at every refit (median 965). The self-only model has zero peer edges.
+- Median best epoch was two for most snapshot models and three for SelfGAT. Investigate short effective training in interpretation. Do not retune on evaluation outcomes. UpdatedML has passed 85 of 104 weekly fits. The last seed of Temporal and Hybrid is in progress.
