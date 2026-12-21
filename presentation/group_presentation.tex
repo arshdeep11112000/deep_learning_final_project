@@ -290,7 +290,7 @@
   \begin{tikzpicture}[font=\footnotesize]
     \node[box,text width=2.05cm,minimum height=1.85cm] (a) at (0,0) {Returns\\$100\times104$};
     \node[box,text width=2.05cm,minimum height=1.35cm] (b) at (2.88,0) {Stock features\\$100\times32$};
-    \node[box,text width=1.95cm,minimum height=.85cm] (c) at (5.76,0) {Market state\\2 values};
+    \node[box,text width=1.95cm,minimum height=.85cm] (c) at (5.76,0) {Market state\\Sizes tested\\2, 4, 16, 32};
     \node[box,text width=2.2cm,minimum height=1.35cm] (d) at (8.55,0) {Decoder\\$100\times2$ stock exposures};
     \node[box,text width=2.2cm,minimum height=1.85cm] (e) at (11.5,0) {Reconstructed correlations\\$100\times100$};
     \draw[arr] (a)--(b);\draw[arr] (b)--(c);\draw[arr] (c)--(d);\draw[arr] (d)--(e);
@@ -338,33 +338,6 @@
   \note{(0:45) The second term penalizes surprises in combinations that were supposed to be safe. The first stops us from predicting huge risks everywhere. Negative values are normal for decimal returns. All models use the same volatility estimates on a changing universe of 100 stocks. The VAE gained 0.021 over constant correlation, with a paired interval of 0.013 to 0.029. Its advantage over the same network without sampling was only 0.002 and the interval included zero.}
 \end{frame}
 
-%---------------------------------------------------------------- Room to improve
-\begin{frame}{Adding recent daily returns lowered QLIKE by 0.079}
-  \sub{A blend of weekly and daily estimates beat the VAE alone}
-  We tested whether recent daily correlations added information to the VAE's weekly inputs. Blending 25\% of the past 60 trading days' correlation estimate into the VAE lowered QLIKE by \textbf{0.079}.
-  \par\medskip
-  \sub{Moving the same 60-day window tests how much risk persists}
-  \centering
-  \begin{tikzpicture}[font=\footnotesize]
-    \node at (4.2,1.7) {Earlier days};
-    \node at (7,1.7) {Scored week};
-    \node at (9.8,1.7) {Later days};
-    \node at (12.7,1.7) {Further QLIKE gain};
-    \fill[orange!22] (6.6,-.32) rectangle (7.4,1.42);
-    \foreach \y/\labeltext/\leftedge/\rightedge/\val in {1.15/Past only/2.6/6.6/Reference,0.48/Overlap/6.6/10.6/0.305,-0.19/Delayed/7.4/11.4/0.031}{
-      \node[anchor=east] at (2.45,\y) {\labeltext};
-      \draw[gray] (2.6,\y)--(11.4,\y);
-      \fill[structure!26] (\leftedge,\y-.22) rectangle (\rightedge,\y+.22);
-      \node at ({(\leftedge+\rightedge)/2},\y) {60 trading days};
-      \node at (12.7,\y) {\val};
-    }
-  \end{tikzpicture}
-  \par\medskip\raggedright
-  Skipping the scored week reduced the hindsight gain from \textbf{0.305 to 0.031}. That suggests some risk patterns persist beyond the immediate shock. The past-only blend flags room to improve the estimate. The reported VAE and portfolios use the original specification.
-  \foot{291 development weeks with complete windows. The delayed gain had a 95\% interval of 0.018 to 0.045. Gains in the diagram are relative to the past-only blend. Future data are available only in hindsight.}
-  \note{(0:40) The past-only blend is feasible in principle, and its gain shows that there was room to improve. We used it as the reference to change only the timing of the daily information. Neither future window is available to an investor. This experiment cannot tell us the best achievable score. We did not tune or trade the blend.}
-\end{frame}
-
 %---------------------------------------------------------------- Portfolio
 \begin{frame}{The VAE scored better on QLIKE but took similar portfolio risk}
   \sub{We changed only the covariance estimator in Part B's minimum-variance portfolio}
@@ -394,14 +367,14 @@
 \begin{frame}{The stock cap made the two portfolios much more alike}
   \sub{Removing both caps raised the share of capital reallocated from 10.6\% to 42.0\%}
   We reran the optimizer on the same forecasts with four sets of limits.
-  We measured the share of capital that would have to change stocks on each date.
+  We compared Ledoit--Wolf and VAE weights on the same date and averaged the difference across weeks.
   \par\medskip
   \centering\small
   \begin{tabular}{@{}lrrrrr@{}}
     \toprule
     & \multicolumn{2}{c}{Annualized volatility} & \multicolumn{2}{c}{Sharpe ratio} & \\
     \cmidrule(lr){2-3}\cmidrule(lr){4-5}
-    Limits in force & Ledoit--Wolf & VAE & Ledoit--Wolf & VAE & Capital moved\\
+    Limits in force & Ledoit--Wolf & VAE & Ledoit--Wolf & VAE & LW vs. VAE reallocation\\
     \midrule
     2\% stock and 25\% sector & 21.52\% & 21.71\% & 0.583 & 0.607 & 10.6\%\\
     2\% stock only & 21.52\% & 21.60\% & 0.543 & 0.567 & 11.7\%\\
@@ -414,7 +387,7 @@
     \item The VAE had a higher observed Sharpe with the stock cap and a lower Sharpe when we removed it.
     \item The VAE's volatility was slightly higher under all four rules. Every 95\% interval for the difference included zero.
   \end{itemize}
-  \foot{All runs stayed fully invested and long only. Capital moved is half the sum of absolute weight differences. Volatility and Sharpe use net weekly returns. Sharpe uses the same weekly risk-free series as the main comparison.}
+  \foot{All runs stayed fully invested and long only. Reallocation is half the sum of absolute differences between the two models' stock weights on the same date. Volatility and Sharpe use net weekly returns. Sharpe uses the same weekly risk-free series as the main comparison.}
   \note{(0:45) Think of moving 11 dollars out of 100 versus 42. This is same-day disagreement between optimizers, not weekly turnover. Two portfolios can have similar volatility individually but rise and fall on different dates. We used a common high-precision quadratic solver for all four checks. Its capped gap was 0.19 points versus 0.20 before rounding with the original solver. All paired volatility intervals included zero.}
 \end{frame}
 

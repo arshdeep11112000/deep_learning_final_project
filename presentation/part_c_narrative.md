@@ -8,23 +8,19 @@
 
 (0:45) The second term penalizes surprises in combinations that were supposed to be safe. The first stops us from predicting huge risks everywhere. Negative values are normal for decimal returns. All models use the same volatility estimates on a changing universe of 100 stocks. The VAE gained 0.021 over constant correlation, with a paired interval of 0.013 to 0.029. Its advantage over the same network without sampling was only 0.002 and the interval included zero.
 
-## 12. Daily returns lowered QLIKE by 0.079
-
-(0:40) We wanted to see whether a recent daily estimate could pick up risk the VAE's weekly inputs missed. The past-only blend improved QLIKE by 0.079. Moving the same window forward let us see how much of the gain came from capturing the immediate shock. The smaller gain after the scored week suggests some persistence. The blend was a diagnostic, and the reported model and portfolio use the original VAE.
-
-## 13. The VAE's better QLIKE did not lower realized volatility
+## 12. The VAE's better QLIKE did not lower realized volatility
 
 (0:40) Here we switched from the changing development universe to Part B's fixed list of 100 names and its 52-week benchmark. The largest direction changes weekly. We compare predicted and realized root mean square moves in this common direction. This illustrates why aggregate accuracy can miss a risk relevant to a long-only investor. It does not identify the sole cause of the portfolio result.
 
-## 14. Removing caps raised portfolio disagreement from 10.6% to 42.0%
+## 13. Removing caps raised portfolio disagreement from 10.6% to 42.0%
 
 (0:45) Think of moving 11 dollars out of 100 versus 42. This is same-day disagreement between optimizers, not weekly turnover. Two portfolios can have similar volatility individually but rise and fall on different dates. We used a common high-precision quadratic solver for all four checks. The VAE's observed Sharpe was higher when the stock cap was present and lower when it was removed. The VAE had slightly higher volatility across all four rows, and all paired volatility intervals included zero.
 
-## 15. Small turnover increase, little impact from fees
+## 14. Small turnover increase, little impact from fees
 
 (0:30) Weekly turnover includes buys, sales, exits, the initial purchase and changes in holdings from price moves. Extra trading consumed a small part of the observed gain. The return interval is wide enough to include a loss, so we cannot conclude that the VAE reliably improved returns.
 
-## 16. Simpler models held up across all three tests
+## 15. Simpler models held up across all three tests
 
 (0:35) We tested whether attention, relationships between stocks and a learned risk matrix improved the strategy. Each had a promising result, but simpler controls often captured the gains. Our recommendation is specific to these implementations and this data.
 
