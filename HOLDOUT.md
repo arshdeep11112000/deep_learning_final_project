@@ -1,0 +1,7 @@
+# Assignment holdout protocol
+
+Opening authorized for the final run. Deadline 16:41 local, December 21. The first integrated evaluation covers November 9, 2018 through November 20, 2020, with previously frozen inputs, universe, lookback, four-week neural cadence, 25 bp tilt, 2% and 25% caps, 10 bp per traded dollar including initial purchase, and the historical premium floor of 1 weekly bp. No tuning or selection on returns. Previous team work may already have examined these dates.
+
+Cross six signals (UpdatedML, fixed half-weight EMA, MLP, Hybrid, Cross with correlation loss, GAT) with LW52, Sector, VAE, AE, Diffusion, Direct, Zero and Constant. Five planned paired differences are Hybrid vs UpdatedML and its EMA, Cross vs UpdatedML, all on LW52, and UpdatedML with VAE or diffusion vs LW52. Holm within these five. Show 95% calendar-block intervals. Descriptive splits use pre-crash through Feb 14, 2020, crash Feb 21 through Mar 20, and rebound thereafter.
+
+Compute-only priority, fixed before evaluating. First complete the entire window for seed 42 and a four-week UpdatedML baseline. Fill intervening weekly fits and add seeds 123 and 2024 as time permits. Use weekly ML only if complete, otherwise report the matched four-week variant. Use all completed starts per architecture in order, never choose by performance. If runtime requires a further reduction, disclose it. Avoid all saved legacy benchmarks.
