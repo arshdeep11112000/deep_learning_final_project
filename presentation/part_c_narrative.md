@@ -1,8 +1,8 @@
 # Part C | Original pairwise VAE
 
-## 10. Data, stock selection and evaluation periods
+## 2. Project setup
 
-(0:35) We score weekly forecasts from January 2013 to October 2018 on a changing universe selected using past dollar volume. For the portfolio comparison, we adopt Part B’s list based on 2002 share volume and follow its weekly eligibility rules. The portfolio is long only, uses no return forecast and charges the same costs for each covariance estimate. The follow-up covers an already reviewed period.
+(0:30) The main portfolio comparisons use the same 107 test weeks and the same 100-stock list based on 2002 share volume. The earlier covariance development study refreshed the list using recent dollar volume.
 
 ## 11. The VAE turns returns into a covariance matrix
 

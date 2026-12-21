@@ -37,6 +37,26 @@
   \note{(0:15) Part A, the deep learning alpha models.}
 \end{frame}
 
+%---------------------------------------------------------------- Project setup
+\begin{frame}{Data and test design for the full project}
+  \sub{Daily S\&P 500 stock data, 2000--2020}
+  We use the supplied adjusted prices, trading volumes and sector labels. We form
+  weekly stock returns including distributions and use Fama--French factors to
+  separate common market effects from stock-specific returns.
+  \par\bigskip
+  \sub{A fixed universe of 100 stocks for the main portfolio comparisons}
+  We rank the supplied stocks by average daily share volume in 2002 and keep the
+  top 100. Each week, the strategies trade eligible names from this list.
+  \par\bigskip
+  \sub{A common 107-week test window}
+  We compare portfolios from \textbf{November 9, 2018 through November 20, 2020}.
+  Models refit as the test progresses using information available before each trade.
+  The covariance development study also uses 304 weeks in 2013--2018 with a
+  rolling selection of 100 liquid stocks.
+  \foot{Parts A and B test return forecasts and portfolio choices. Part C tests whether a different covariance estimate improves the minimum-variance portfolio.}
+  \note{(0:30) The main portfolio comparisons use the same test dates and 100-stock list. In the earlier covariance development study, we refreshed the list each week based on recent dollar volume. The supplied S\&P 500 list does not reconstruct historical index membership.}
+\end{frame}
+
 %---------------------------------------------------------------- target and features
 \begin{frame}{Models predict next week's stock-specific return, earned only after the trade}
   \sub{Target: the return not explained by market-wide factors}
@@ -281,28 +301,7 @@
 \end{frame}
 
 %---------------------------------------------------------------- Part C
-\begin{frame}{Part C compares covariance forecasts on the same portfolio}
-  \sub{Data and stock selection}
-  \begin{itemize}
-    \item Weekly U.S. stock total returns. For development, select the 100 most liquid eligible stocks each week using the prior year's dollar volume.
-    \item For the portfolio follow-up, fix the universe to the 100 stocks with the highest average daily share volume in 2002 among names with at least 200 observations.
-  \end{itemize}
-  \medskip
-  \sub{Evaluation periods}
-  \begin{itemize}
-    \item \textbf{Development.} 304 weeks from January 2013 to October 2018. Compare forecasts against next week's returns.
-    \item \textbf{Portfolio follow-up.} 107 weeks from November 2018 to November 2020. Refit the VAE each year using the prior five years of weekly training examples.
-  \end{itemize}
-  \medskip
-  \sub{Portfolio comparison}
-  Swap the 52-week Ledoit--Wolf covariance estimate for the pairwise VAE in Part B's
-  minimum-variance portfolio. Both portfolios are long only, with 2\% stock caps,
-  25\% sector caps and 10 basis points in fees per dollar traded.
-  \note{(0:35) The development universe changes with liquidity. The portfolio follow-up uses the same fixed stock list as Part B and applies its weekly eligibility rules. No return forecast is used in this comparison. The follow-up covers a previously reviewed window.}
-\end{frame}
-
-%---------------------------------------------------------------- Pairwise VAE
-\begin{frame}{The pairwise VAE turns stock returns into a covariance matrix}
+\begin{frame}{Part C. The pairwise VAE turns stock returns into a covariance matrix}
   \sub{Input: 104 weekly returns for each of 100 stocks}
   We standardize each stock's returns. A shared encoder compresses each history into
   32 features. A variational autoencoder (VAE) then learns a summary of the whole market.
