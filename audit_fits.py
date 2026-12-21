@@ -21,7 +21,8 @@ def network(p,name,cfg,tr,ok):
         return tf.TemporalStockModel(d,cfg,hybrid=name=='Hybrid')
     if name in ['MLP','Cross']:
         return tf.StockSetModel(d,cfg,attention=name=='Cross')
-    kind,edges=alpha.GRAPHS[name]
+    # Follow-up: same GCN with only the diagonal. GCN adds self-loops internally.
+    kind,edges=('gcn',()) if name=='SelfGCN' else alpha.GRAPHS[name]
     adj=graph.build_adjacency(edges,p.returns.columns,p.sectors,
                               np.where(ok[tr],p.y[tr],np.nan),k=5,min_obs=52)
     return graph.make_graph_model(kind,d,cfg,adj)
