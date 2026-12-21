@@ -1,6 +1,6 @@
 # Original pairwise VAE follow-up
 
-Slides 10–15 use **Pair**. Rows called VAE in the older matrix cache belong to the separate PCA experiment. PairAE removes sampling and the KL penalty. No model selection on the 107-week follow-up. This window had already been inspected and the model choice was retrospective.
+The main covariance slides use **Pair**. Slide 15 summarizes earlier development comparisons from the research notes. Rows called VAE in the older matrix cache belong to the separate PCA experiment. PairAE removes sampling and the KL penalty. No model selection on the 107-week follow-up. This window had already been inspected and the model choice was retrospective.
 
 ## Development and hindsight
 

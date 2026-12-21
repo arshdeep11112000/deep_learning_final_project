@@ -407,6 +407,19 @@
   \note{(0:25) The same trades underpin the gross and net returns. Extra turnover was less than one percentage point per week and the resulting fees had little effect on the comparison.}
 \end{frame}
 
+%---------------------------------------------------------------- Other covariance tests
+\begin{frame}{Other covariance models showed little added value}
+  \begin{itemize}\setlength{\itemsep}{1.15em}
+    \item \textbf{Shared VAE.} Encoding each stock without the peer features gave worse QLIKE than the pairwise model.
+    \item \textbf{Factor VAE.} Learning how market factors move together gained 8.5 bp a year over its deterministic control. The interval included zero.
+    \item \textbf{Residual VAE.} Adjusting risk left after the market component shifted just 0.29\% of capital versus a linear model on an average date.
+    \item \textbf{PCA-based VAE.} Learning to rescale four statistical factors gave almost the same forecasts and returns as the deterministic autoencoder.
+    \item \textbf{Diffusion.} Adding reverse sampling worsened QLIKE versus the matched direct network. It earned 11.2 bp less per year after costs, with an interval that included zero.
+  \end{itemize}
+  \foot{These development comparisons cover 304 weeks in 2013--2018. Each result is relative to its own comparison model.}
+  \note{(0:30) We also tried learning without the peer features, changing risk in a factor model, adjusting residual risk, reconstructing the matrix from four PCA components and denoising with diffusion. The simpler controls generally captured the gains.}
+\end{frame}
+
 %---------------------------------------------------------------- Conclusion
 \begin{frame}{None of the three approaches consistently beat simpler alternatives}
   \sub{1. Attention beat the simpler network in only 1 of 9 comparisons}

@@ -20,7 +20,11 @@
 
 (0:30) Weekly turnover includes buys, sales, exits, the initial purchase and changes in holdings from price moves. Extra trading consumed a small part of the observed gain. The return interval is wide enough to include a loss, so we cannot conclude that the VAE reliably improved returns.
 
-## 15. Simpler models held up across all three tests
+## 15. Other covariance models showed little added value
+
+(0:30) These are separate development tests. The shared VAE trailed the pairwise model on QLIKE. For the factor, residual, PCA and diffusion experiments, the matched simpler alternatives performed about as well or better.
+
+## 16. Simpler models held up across all three tests
 
 (0:35) We tested whether attention, relationships between stocks and a learned risk matrix improved the strategy. Each had a promising result, but simpler controls often captured the gains. Our recommendation is specific to these implementations and this data.
 
