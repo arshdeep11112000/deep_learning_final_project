@@ -85,3 +85,16 @@ class SubmissionTests(unittest.TestCase):
         self.assertFalse(any(o.output_type=='error' for c in cells for o in c.outputs))
         self.assertGreaterEqual(sum('image/png' in o.get('data',{}) for c in cells for o in c.outputs),3)
 
+    def test_frequency_control(self):
+        with np.load(DEST/'cadence.npz') as f:
+            np.testing.assert_array_equal(f['dates'],self.market['dates'])
+            self.assertEqual(f['key'],self.market['key'])
+            weekly=self.raw['UpdatedML'][0]
+            np.testing.assert_array_equal(np.isfinite(f['scores']),np.isfinite(weekly))
+            np.testing.assert_allclose(f['scores'][::4],weekly[::4],atol=1e-7,rtol=1e-6)
+        table=pd.read_csv(DEST/'cadence_metrics.csv',index_col='model')
+        for name in (BASE,'Hybrid/LW52'):
+            np.testing.assert_allclose(table.loc[name],self.stats.loc[name])
+        rows=pd.read_csv(DEST/'cadence_effects.csv')
+        np.testing.assert_allclose(rows.gross_bp-rows.fees_bp,rows.gain)
+

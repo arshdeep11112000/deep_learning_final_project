@@ -1,5 +1,6 @@
 """Generate the one submission notebook. Keep executable code in sync with tested modules."""
 import ast
+import base64
 import os
 from pathlib import Path
 import textwrap
@@ -256,7 +257,24 @@ for i, seed in enumerate(run.SEEDS):
 display(pd.DataFrame(starts).round(1))
 """)
 md("""
-## 7 · Interpretation
+## 7 · Additional control for training frequency
+
+Hybrid and the baseline differ in how frequently they learn new coefficients. After observing lower trading costs for Hybrid, we ran an exploratory comparison that refits UpdatedML every four weeks while continuing to update features and weights weekly. We verify the forecasts on every shared refit date before comparing returns. The primary family above stays unchanged.
+""")
+code("""
+import integrated_cadence as cadence
+if RETRAIN:
+    cadence.generate(p)
+cadence_stats, cadence_deltas = cadence.evaluate(market, covs, raw)
+display(cadence_stats[required+['FeesBP']].round(4))
+display(cadence_deltas.round(3))  # gain, lo and hi are net basis points per year
+""")
+md("""
+## 8 · Interpretation
+
+The baseline compounded at 13.11% per year compared with 12.55% for Combined / LW52 and 12.82% for Combined / Diffusion. None of the five paired net return intervals excludes zero. Hybrid's exploratory 66 bp annual advantage over UpdatedML comprises 127 bp in fee savings and a 61 bp gross shortfall.
+
+Both neural risk models improve QLIKE over LW52. The sector model performs better on that loss than either neural estimate. Neither stochastic method shows a clear QLIKE gain over its matched deterministic control.
 
 Read the point estimates alongside the paired intervals. Industry and position limits can mute changes in covariance. A lower forecast loss need not imply higher returns. Weekly rebalancing can also turn weak ranking differences into large trading costs. The fixed universe, overlapping training histories and repeated use of development years limit generalization.
 
@@ -282,6 +300,11 @@ if __name__=='__main__':
     for c in book.cells:
         if c.cell_type=='code':compile(c.source,'notebook','exec')
     nb.validate(book)
+    if '--execute' in sys.argv:
+        charts=[o.data['image/png'] for c in book.cells for o in c.get('outputs',[])
+                if 'image/png' in o.get('data',{})]
+        for name,data in zip(['calibration','wealth','paired'],charts,strict=True):
+            (root/'reports/integration'/f'{name}.png').write_bytes(base64.b64decode(data))
     nb.write(book,target)
     print(target,len(book.cells),'cells')
 

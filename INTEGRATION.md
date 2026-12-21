@@ -18,12 +18,14 @@ To rebuild from the provided source files, extract the tracked price zip to the 
 
 ```sh
 python integrated_run.py full
+python integrated_cadence.py
 python scripts/audit_inputs.py
-python -m unittest discover -s tests
 python scripts/build_submission.py --execute
+python -m unittest discover -s tests
+python scripts/package_submission.py
 ```
 
-The generator without --execute compiles and validates a draft under outputs/integration. With --execute it runs a fresh Python kernel and writes the named notebook only after successful execution. Edit scripts/build_submission.py to keep narrative and the executable notebook synchronized. The collapsible source sections are generated from the same code used in fitting.
+The generator without --execute compiles and validates a draft under outputs/integration. With --execute it runs a fresh Python kernel and writes the named notebook and report figures only after successful execution. Edit scripts/build_submission.py to keep narrative and the executable notebook synchronized. The collapsible source sections are generated from the same code used in fitting. The packaging script builds outputs/submission/equity_strategy_development.zip with a single executed notebook, report, modules, integration tests and development results. It excludes legacy notebooks and raw source prices.
 
 ## Restart by stage
 
@@ -56,6 +58,8 @@ All paths below are in reports/integration. Dates name the **end** of the earned
 - weekly.csv stores gross and net returns, forecast variance and full turnover. metrics.csv holds all assignment metrics. contrasts.csv reports annualized net differences in basis points with 8, 12 and 26-week blocks. Holm is populated only for the five planned contrasts. sensitivity.csv varies tilted expected returns and costs. seeds.csv reruns individual seeds with LW52.
 
 The effects.csv attribution splits differences into gross gain, incremental fees and net gain. It also measures the change in holdings, tracking error and paired Sharpe differences. These are explanatory checks outside the primary family.
+
+An additional 26-block exploratory test in integrated_cadence.py changes only how often UpdatedML refits. The notebook replays cadence.npz and verifies all 26 common refit forecasts against UpdatedML. The corresponding CSVs are cadence_metrics and cadence_effects. Keep this post hoc comparison separate from the original 37 portfolios. The CLI replay targets only the original grid.
 
 ## Scope and review
 
