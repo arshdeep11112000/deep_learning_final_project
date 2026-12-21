@@ -225,6 +225,12 @@ md("""
 ## 6 · Costs, exposure and random starts
 
 Separate gross improvement from the trading it requires. Compute how a smaller score tilt changes the comparison using the same predictions. Finally run each alpha seed individually with LW52. Changing the seed cannot generate new market history.
+
+Active share is half the absolute weight difference summed across stocks and averaged over time. Tracking error is annualized volatility of the gross return difference. The Sharpe intervals recompute both ratios in each paired sample and are descriptive.
+""")
+code("""
+effects = ev.implementation_effects(books, positions, market)
+display(effects.loc[effects.model.isin(ev.PRIMARY)].round(4))
 """)
 code("""
 # All inputs are frozen. Only positions and fees vary.

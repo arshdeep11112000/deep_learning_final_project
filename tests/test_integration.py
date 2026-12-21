@@ -64,6 +64,21 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual(interval(np.zeros(104),w)['p'],1)
         np.testing.assert_allclose(holm(np.array([.01,.04,.03])),[.03,.06,.06])
 
+    def test_implementation_cost_decomposition(self):
+        from integrated_eval import implementation_effects,BASE
+        m=self.m
+        w=np.full_like(m['returns'],.01)
+        v=w.copy()
+        v[::2,0]+=.005
+        v[::2,1]-=.005
+        pos={BASE:w,'same/LW52':w,'changed/LW52':v}
+        books={k:account(x,m['returns'],self.c['LW52']) for k,x in pos.items()}
+        d=implementation_effects(books,pos,m).set_index('model')
+        np.testing.assert_allclose(d.gross_bp-d.fees_bp,d.net_bp)
+        np.testing.assert_allclose(d.loc['same/LW52'].drop('ref').astype(float),0)
+        self.assertAlmostEqual(d.loc['changed/LW52','active_share'],.0025)
+        self.assertGreater(d.loc['changed/LW52','fees_bp'],0.)
+
     def test_sampler_dispatch(self):
         import torch
         from matrix_layers import Denoise,sample

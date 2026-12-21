@@ -115,6 +115,7 @@ def evaluate(dest=DEST,seed_checks=True):
     books,positions=simulate(market,covs,scores,out)
     stats,net=summarize(market,books)
     stats.to_csv(dest/'metrics.csv')
+    ev.implementation_effects(books,positions,market).to_csv(dest/'effects.csv',index=False)
     ev.comparisons(net).to_csv(dest/'contrasts.csv',index=False)
     pd.concat([book.assign(model=name,date=market['dates']) for name,book in books.items()]).to_csv(dest/'weekly.csv',index=False)
     pairs=ev.block_weights(len(net))

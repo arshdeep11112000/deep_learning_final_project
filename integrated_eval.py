@@ -81,8 +81,10 @@ def metrics(book,rf):
     drawdown=(growth/np.maximum.accumulate(growth)-1).min()
     cagr=growth[-1]**(52/len(r))-1
     downside=np.sqrt(np.mean(np.minimum(x,0)**2))
-    return dict(CAGR=cagr,Sharpe=x.mean()/x.std(ddof=1)*np.sqrt(52),
-        Sortino=x.mean()/downside*np.sqrt(52),MaxDD=drawdown,Calmar=cagr/-drawdown,
+    sigma=x.std(ddof=1)
+    return dict(CAGR=cagr,Sharpe=x.mean()/sigma*np.sqrt(52) if sigma else np.nan,
+        Sortino=x.mean()/downside*np.sqrt(52) if downside else np.nan,
+        MaxDD=drawdown,Calmar=cagr/-drawdown if drawdown else np.nan,
         WinRate=(r>0).mean(),Turnover=book.turn.mean(),Net=r.mean()*52,
         Vol=r.std(ddof=1)*np.sqrt(52),FeesBP=(book.gross-book.net).mean()*52e4,
         RiskRMS=np.sqrt((book.gross**2/book.variance).mean()))
@@ -139,6 +141,41 @@ def comparisons(net):
 def rank_ic(s,y):
     return np.array([np.corrcoef(rankdata(a[v]),rankdata(b[v]))[0,1]
                      for a,b in zip(s,y) for v in [np.isfinite(a+b)]])
+
+def implementation_effects(books,positions,market):
+    """Separate gross selection, incremental costs, holding changes and Sharpe.
+
+    Dollar fees are positive costs. Resample paired return paths before computing
+    ratios, since averaging weekly 'Sharpe differences' has no financial meaning.
+    """
+    n=len(market['dates'])
+    blocks=block_weights(n)
+    def sharpe(x):
+        mean=blocks@x
+        var=(blocks@(x*x)-mean**2)*n/(n-1)
+        return np.sqrt(52)*mean/np.sqrt(var)
+    rows=[]
+    for key,b in books.items():
+        alpha,risk=key.split('/')
+        refs=[BASE]
+        if alpha=='Combined' and risk!='LW52':refs.append('Combined/LW52')
+        if risk in ('VAE','Diffusion'):
+            refs.extend([alpha+('/AE' if risk=='VAE' else '/Direct'),alpha+'/Sector'])
+        for ref in refs:
+            if ref==key:continue
+            r=books[ref]
+            gross=(b.gross-r.gross).to_numpy()
+            net=(b.net-r.net).to_numpy()
+            fee=(gross-net).mean()*52e4
+            x=b.net.to_numpy()-market['rf']
+            y=r.net.to_numpy()-market['rf']
+            ds=np.sqrt(52)*(x.mean()/x.std(ddof=1)-y.mean()/y.std(ddof=1))
+            lo,hi=np.quantile(sharpe(x)-sharpe(y),[.025,.975])
+            rows.append(dict(model=key,ref=ref,gross_bp=gross.mean()*52e4,fees_bp=fee,
+                net_bp=net.mean()*52e4,tracking_error=gross.std(ddof=1)*np.sqrt(52),
+                active_share=.5*np.abs(positions[key]-positions[ref]).sum(1).mean(),
+                sharpe_change=ds,sharpe_lo=lo,sharpe_hi=hi))
+    return pd.DataFrame(rows)
 
 def matrix_diagnostics(covs,r,sd):
     """QLIKE on actual covariance, off-diagonals in common standardized units."""

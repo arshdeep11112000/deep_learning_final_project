@@ -55,6 +55,8 @@ All paths below are in reports/integration. Dates name the **end** of the earned
 - risk_metrics.csv, risk_weekly.csv and risk_paired.csv describe covariance forecasts independent of alpha. weekly_ic.csv and ic.csv measure rank quality. In ic.csv the interval applies to the level, the notebook separately pairs differences.
 - weekly.csv stores gross and net returns, forecast variance and full turnover. metrics.csv holds all assignment metrics. contrasts.csv reports annualized net differences in basis points with 8, 12 and 26-week blocks. Holm is populated only for the five planned contrasts. sensitivity.csv varies tilted expected returns and costs. seeds.csv reruns individual seeds with LW52.
 
+The effects.csv attribution splits differences into gross gain, incremental fees and net gain. It also measures the change in holdings, tracking error and paired Sharpe differences. These are explanatory checks outside the primary family.
+
 ## Scope and review
 
 Treat this as a development experiment. The alpha recipes, risk teachers and prior research all reflect design decisions made with access to development history. Even paired uncertainty cannot remove that selection. The integrated scripts do not implement an automatic switch to the assignment period. A later evaluation requires separate authorization and a frozen decision protocol. See [the chronological log](INTEGRATION_LOG.md) for fixes and checkpoints.
