@@ -115,8 +115,22 @@ def main():
         base = base.loc[base['model'].isin(base_models)]
         if set(base['model']) != set(base_models):
             raise ValueError(f'Transformer-suite forecasts must cover exactly {base_models}')
-        graph, graph_log, graphs = graph_forecasts(features, target, returns, sectors, config,
-                                                   start=args.start, max_periods=limit, k=args.graph_k)
+        graph_key = json.dumps({'base': base_key, 'graph_k': args.graph_k}, sort_keys=True)
+        graph_cache = out / 'graph_forecasts.csv'
+        if graph_cache.exists() and (out / 'graph_config.json').exists() \
+                and (out / 'graph_config.json').read_text() == graph_key:
+            graph = pd.read_csv(graph_cache, parse_dates=['decision_date'])
+            graph_log = pd.read_csv(out / 'graph_training_log.csv')
+            graphs = pd.read_csv(out / 'graph_log.csv')
+            print(f'Reusing {graph_cache}', flush=True)
+        else:
+            graph, graph_log, graphs = graph_forecasts(features, target, returns, sectors, config,
+                                                       start=args.start, max_periods=limit, k=args.graph_k)
+            # Saved before the backtest so a later failure does not cost the training time.
+            graph.to_csv(graph_cache, index=False)
+            graph_log.to_csv(out / 'graph_training_log.csv', index=False)
+            graphs.to_csv(out / 'graph_log.csv', index=False)
+            (out / 'graph_config.json').write_text(graph_key)
         forecasts = add_ensembles(pd.concat([base, graph], ignore_index=True))
         results = backtest_forecasts(forecasts, target, returns, factors, sectors, config)
 
@@ -124,7 +138,7 @@ def main():
         rf_annual = factors.loc[dates, 'RF'].mean() * 52
         rows = []
         for name, frame in results.items():
-            row = {'Strategy': name, **metrics_fn(frame, rf_annual=rf_annual)}
+            row = {'Strategy': name, **metrics_fn(frame, rf_annual=rf_annual, rf_returns=factors.loc[frame.index, 'RF'])}
             if 'rank_ic' in frame:
                 ic = frame['rank_ic']
                 row['Mean Rank IC'] = ic.mean()

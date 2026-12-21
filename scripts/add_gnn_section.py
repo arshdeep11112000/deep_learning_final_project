@@ -80,7 +80,8 @@ for name, frame in backtest_results.items():
 print(graph_log.groupby('model')[['edges', 'mean_degree', 'isolated', 'same_sector_share']].mean().round(2))'''),
 ('code', r'''graph_rows = []
 for name, frame in graph_results.items():
-    row = {'Strategy': name, **compute_performance_metrics(frame, rf_annual=avg_rf_annual)}
+    row = {'Strategy': name, **compute_performance_metrics(frame, rf_annual=avg_rf_annual,
+                                                               rf_returns=ff_weekly.loc[frame.index, 'RF'])}
     if 'rank_ic' in frame:
         row['Mean Rank IC'] = frame['rank_ic'].mean()
         row['Rank IC t-stat'] = (frame['rank_ic'].mean() / frame['rank_ic'].std(ddof=1)
