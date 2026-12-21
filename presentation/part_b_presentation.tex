@@ -31,10 +31,10 @@
 
 %---------------------------------------------------------------- Part B: graph models
 \begin{frame}{Linking stocks by sector and correlation did not improve forecast accuracy}
-  \sub{Part B, graph attention: the Part A network, but each stock sees only linked stocks}
+  \sub{Part B, graph attention: the cross-sectional Transformer, limited to linked stocks}
   \begin{itemize}
     \item Links: same sector, plus each stock's 5 most correlated peers in the training weeks
-    \item About 971 links among 100 stocks (19 each), rebuilt at every refit; otherwise as in Part A
+    \item About 970 links, 19 neighbours per stock; rebuilt at every refit; otherwise as in Part A
   \end{itemize}
   \smallskip
   \sub{Ablation: same network, different links (five-seed means, long-only portfolio)}
@@ -43,28 +43,28 @@
     \toprule
     Model & Links between stocks & Rank IC & CAGR & Sharpe \\
     \midrule
-    Transformer (Part A, rerun) & Every pair of stocks & 0.024 & 11.66\% & 0.52 \\
+    Cross-sectional Transformer (rerun) & Every pair of stocks & 0.024 & 11.66\% & 0.52 \\
     \midrule
     Graph attention & Same sector + correlated peers & 0.019 & 11.22\% & 0.51 \\
     Graph attention & Same sector only & 0.014 & 9.12\% & 0.43 \\
     Graph attention & Correlated peers only & 0.019 & 8.88\% & 0.42 \\
     Graph attention, control & None & 0.024 & 10.34\% & 0.47 \\
     Graph attention, control & Random, same number & 0.021 & 10.70\% & 0.48 \\
-    Graph convolution (other layer) & Same sector + correlated peers & $-$0.013 & 8.39\% & 0.41 \\
+    Graph convolution (no attention) & Same sector + correlated peers & $-$0.013 & 8.39\% & 0.41 \\
     \bottomrule
   \end{tabular}
 
   \smallskip\raggedright
   \begin{itemize}
     \item Real links did not raise rank IC: 0.019, against 0.024 with no links and 0.021 with random links
-    \item Versus no links: rank IC lower in 4 of 5 seeds; yearly return gap $-1.6$ to $+3.9$ points (mean $+0.8$)
+    \item Versus no links: rank IC lower in 4 of 5 seeds; return gap $-1.6$ to $+3.9$ points, 1 seed significant
   \end{itemize}
   \foot{Rank IC: weekly rank correlation of forecast and realised stock-specific return. Part A models were refit in a different software environment; their mean CAGR is within about 0.6 points of the Part A table.}
   \note{(1:00) One question: does telling the network which stocks are related help? Read the two control rows.}
 \end{frame}
 
 %---------------------------------------------------------------- Part B backup: ensembles
-\begin{frame}{Backup: averaged over seeds, no model's portfolio beat the optimizer with no forecast}
+\begin{frame}{Backup: no model's portfolio beat the same optimizer given no forecast}
   \sub{Equal-weight forecast averages, no weights fitted (five-seed means, long-only)}
   \centering\small
   \begin{tabular}{@{}lrrrrr@{}}
@@ -76,7 +76,7 @@
     Three Transformers + graph attention & 0.028 & 10.74\% & 0.49 & $-$32.6\% & 33.9\% \\
     Transformers + graph attention + ML & 0.033 & 10.58\% & 0.48 & $-$33.0\% & 33.4\% \\
     \midrule
-    No forecast: minimum variance, same caps & --- & 12.31\% & 0.58 & $-$27.7\% & 9.6\% \\
+    No forecast: minimum variance & --- & 12.31\% & 0.58 & $-$27.7\% & 9.6\% \\
     Equal weight, same stocks & --- & 15.06\% & 0.62 & $-$32.9\% & 3.6\% \\
     Market & --- & 17.22\% & 0.70 & $-$32.3\% & 0.0\% \\
     \bottomrule
@@ -84,10 +84,10 @@
 
   \medskip\raggedright
   \begin{itemize}
-    \item With no forecast at all the same optimizer reaches Sharpe 0.58; the best single model reaches 0.52 and the best average 0.49
+    \item On five-seed means: with no forecast the same optimizer reaches Sharpe 0.58; the best single model reaches 0.52 and the best average 0.49
     \item Adding the graph model to the Transformer average moves Sharpe from 0.48 to 0.49; the 95\% interval for the return difference includes zero in all 5 seeds
   \end{itemize}
-  \foot{Intervals: paired 8-week block bootstrap of the difference in mean weekly return. Model rows are five-seed means; the three reference rows use the same stocks, costs and weeks and do not depend on the seed.}
+  \foot{Intervals: paired 8-week block bootstrap of the difference in mean weekly return. Model rows are five-seed means; the reference rows use the same stocks, position limits and costs and do not depend on the seed. Baseline and Transformer rows are the Part B rerun, so they differ slightly from the Part A table.}
   \note{(0:45) Only if asked. The reference rows show what the optimizer does with no forecast at all.}
 \end{frame}
 
