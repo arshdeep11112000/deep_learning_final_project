@@ -64,5 +64,19 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual(interval(np.zeros(104),w)['p'],1)
         np.testing.assert_allclose(holm(np.array([.01,.04,.03])),[.03,.06,.06])
 
+    def test_sampler_dispatch(self):
+        import torch
+        from matrix_layers import Denoise,sample
+        x=torch.zeros(1,5,5050)
+        f=torch.zeros(1,6)
+        net=Denoise()
+        with self.assertRaises(ValueError):
+            sample(net,x,f,'direct',1)
+        out,prior,stats=sample(net,x,f,'deterministic',1)
+        np.testing.assert_array_equal(out,prior)
+        self.assertEqual(stats['draws'],1)
+        self.assertEqual(stats['draw_sd'],0)
+        self.assertEqual(stats['reverse_delta'],0)
+
 if __name__=='__main__':unittest.main()
 

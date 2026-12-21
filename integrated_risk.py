@@ -157,7 +157,10 @@ def fit(mode,seed,year,tr,te,inputs,target):
         if auto:
             c,kl,lv=net(x[te],f[te])
             return c.numpy(),dict(posterior_sd=float((lv*.5).exp().mean()) if mode=='VAE' else 0.)
-        mat,_,stats=sample(net,x[te],f[te],mode.lower(),year+seed*10000)
+        sampler={'Direct':'deterministic','Diffusion':'diffusion'}[mode]
+        mat,_,stats=sample(net,x[te],f[te],sampler,year+seed*10000)
+        if mode=='Direct':
+            assert stats['draw_sd']==stats['reverse_delta']==0
         return mat,stats
 
 def run(p):

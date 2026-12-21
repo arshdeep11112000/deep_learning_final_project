@@ -1,8 +1,6 @@
 """Submission pipeline. Rebuild from source or replay from the portable development bundle."""
 import argparse
-import json
 from pathlib import Path
-import time
 import numpy as np
 import pandas as pd
 from threadpoolctl import threadpool_limits
@@ -26,7 +24,7 @@ def pack_risk(p,dest):
     group=pd.get_dummies(p.returns.columns.map(p.sectors),dtype=float)
     m=(p.factors.Market-p.factors.RF).rolling(156).mean().shift().values[p.positions]
     assert m.min()>0 and group.sum(1).eq(1).all()
-    save_np(dest/'risk.npz',dates=p.dates.values,**tri)
+    save_np(dest/'risk.npz',dates=p.dates.values,key=p.key,**tri)
     save_np(dest/'market.npz',dates=p.dates.values,decision=p.returns.index[p.positions].values,
             available=p.returns.index[p.positions-1].values,tickers=p.returns.columns.to_numpy(str),
             sectors=group.columns.to_numpy(str),groups=group.values.T,common=m,sd=sd,
@@ -52,10 +50,14 @@ def load_risk(dest=DEST):
     with np.load(dest/'market.npz') as f:market=dict(f)
     dates=pd.DatetimeIndex(market['dates'])
     assert len(dates)==104 and dates[0]==pd.Timestamp('2016-11-04') and dates[-1]==pd.Timestamp('2018-10-26')
-    assert np.all(market['available']<market['decision']) and np.all(market['decision']<market['dates'])
+    np.testing.assert_equal(dates.values,pd.date_range(dates[0],periods=104,freq='W-FRI').values)
+    np.testing.assert_equal(market['decision'],market['dates']-np.timedelta64(7,'D'))
+    np.testing.assert_equal(market['available'],market['decision']-np.timedelta64(7,'D'))
+    assert len(set(market['tickers']))==100 and np.isfinite(market['returns']).all()
     matrices={}
     i,j=np.triu_indices(100)
     with np.load(dest/'risk.npz') as f:
+        assert f['key']==market['key']
         np.testing.assert_equal(f['dates'],market['dates'])
         for name in RISK_NAMES:
             a=np.empty((len(dates),100,100))
@@ -68,10 +70,13 @@ def load_alpha(market,dest=DEST):
     with np.load(dest/'predictions.npz') as f:
         assert f['key']==market['key']
         np.testing.assert_equal(f['dates'],market['dates'])
+        np.testing.assert_equal(f['seeds'],SEEDS)
         raw={key:f[key] for key in f.files if key not in ['dates','key','seeds']}
     mask=np.isfinite(next(iter(raw.values()))[0])
     assert mask.sum(1).min()>=50
-    for values in raw.values():assert (np.isfinite(values)==mask[None]).all()
+    for name,values in raw.items():
+        assert values.shape==(1 if name=='UpdatedML' else len(SEEDS),104,100)
+        assert (np.isfinite(values)==mask[None]).all()
     return raw
 
 def simulate(market,covs,alpha,cache,tilt=.0025):

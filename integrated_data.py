@@ -5,7 +5,6 @@ import hashlib
 import os
 import numpy as np
 import pandas as pd
-import backtest as bt
 from signals import compute_technical_features, BETAS, FACTORS
 
 WINDOWS = {'development': ('2016-11-04','2018-10-26')}
@@ -47,6 +46,7 @@ class Panel:
     def dates(self):return self.returns.index[self.positions+1]
 
 def panel(window='development'):
+    import backtest as bt
     first,end=map(pd.Timestamp,WINDOWS[window])
     bt.END=end
     raw,calendar,prices,r,factors,sectors=bt.read_inputs(DATA)

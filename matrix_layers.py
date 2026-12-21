@@ -96,6 +96,8 @@ def encode(c,label):
 
 @torch.no_grad()
 def sample(net,bank,context,mode,seed):
+    if mode not in ('deterministic','diffusion'):
+        raise ValueError(f'Unknown sampler {mode}')
     source=bank[:,0]
     prior=decode((source+.1*net(bank,context)).numpy())
     draws=[]

@@ -15,3 +15,8 @@
 - Built 104 aligned weeks. Checked lagged FF5 targets independently against direct least squares. Trained 36 annual neural risk fits in about three minutes. QLIKE −6.268 for Sector vs −6.220 for diffusion and −6.184 for VAE. The small diffusion gain over Direct changes direction relative to prior research on a different universe. Keep all specifications frozen.
 - Five integration tests passed. An inherited CSV replay test exposed a precision change affecting the legacy optimizer. Added round-trip parsing and exact prediction checks. All 22 graph tests now pass. Integrated data use binary arrays.
 - Parallel CPU jobs cache each refit. By 00:33, UpdatedML had finished 19 of 104 weeks, the first temporal seed and several graph controls were complete.
+
+## Development checkpoint 2 · 00:38 local
+
+- Supersede the first Direct result at 06aceed. The integrated adapter passed an unrecognized string to the sampler, sending the direct regressor through an untrained reverse gate. The invalid comparison must be discarded. Refit the risk grid in 176 seconds with explicit dispatch, a fail-closed sampler and an exact zero draw-variation check. Direct now gets QLIKE −6.22174. Diffusion gain is −0.00191 [−0.00425, 0.00043]. This agrees in direction with prior evidence. Other risk estimates are unchanged.
+- Tightened bundle checks to enforce weekly alignment, seed order, forecast dimensions and the same input key. Lightweight replay imports training packages only when needed. MatchedML began in its own worker so the sequential worker can reuse those checkpoints.
