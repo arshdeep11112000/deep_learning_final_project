@@ -18,3 +18,19 @@ All six raw first-block predictions matched shipped forecasts exactly. In the on
 Development coverage audit found complete weekly returns in 2007–2018 and at least 99 eligible stocks. The original homogeneous maximum Sharpe solver assumes positive mean expected excess. The rolling market premium is negative in parts of 2008–2010. For the entire extension floor the common forecast at 1 bp weekly, then check robustness to a fixed 10 bp common forecast. Use the same cap, tilt and cost assumptions throughout. Report both variants. The original comparison remains unchanged. Start holding returns January 12, 2007, one Friday after year start to align exactly 128 earlier four-week blocks to the original weekly panel. Do not screen out crisis weeks.
 
 Stage 3 fixes the first seed at six origins every 20 weeks, each evaluated on four subsequent holding weeks per model. The same dates are used for each setting. History 78/104/208 weeks includes 20 validation weeks and a purge. Learning rates 0.0003/0.001/0.003. Dropout and decay pairs 0.05/0.0001, 0.15/0.001, 0.30/0.01. Do not concatenate nonconsecutive positions for turnover or bootstrap.
+
+## Stage 2
+
+Both new objectives collectively required 468 fits. The final worker finished at 06:34 after roughly four hours, including severe machine slowdown. For each stockwise Transformer, hybrid and masked graph attention model, use the same three starts and common weekly eligibility. Standardized MSE subtracts each label week's mean and divides by its cross-sectional SD. Correlation loss is one minus the within-week Pearson correlation of scores and residuals. Use the same loss for validation as training. The validation levels are on incompatible scales. Compare forward Spearman rank IC and net returns instead.
+
+| Network | Mean rank IC, raw / standardized / correlation | Net change vs raw in bp/year, standardized / correlation |
+|---|---|---|
+| Cross | .0153 / .0126 / .0164 | +28 / +338 |
+| Hybrid | .0052 / .0098 / .0026 | −183 / −46 |
+| GAT | .0039 / .0094 / .0087 | +117 / +106 |
+
+The 12-week paired intervals include zero for all six rank and all six net changes. The median selected epoch for correlation loss rose from two to 5.5–7. This rules out the claim that every objective immediately stops. It does not identify one best objective. See [full results](reports/adequacy/stage2.csv).
+
+### Unplanned investigation of the largest change
+
+The correlation-trained Cross ensemble beat UpdatedML by 312 bp/year [−31, 626], comprising 163 bp of residual exposure, 31 bp of systematic exposure and 118 bp in fee savings. The FF5 split is an accounting identity based on the lagged residual label. It is not a causal estimate of skill. Both halves were positive. Dropping its three strongest relative weeks still left +177 bp/year. Individual starts gave −61, +1 and +44 bp/year. We reran the same three signals with the averaging order reversed. The average of three sets of optimized weights beat ML by just 21 bp. The original standardized score ensemble moved 15% of capital relative to this weight average and gained 304 bp gross, paying 13 bp more in fees. The two operations do not commute under the nonlinear capped allocation rule. This is a post hoc explanation of a selected outcome, not evidence of a repeatable gain. No replacement of the registered historical models. See [attribution](reports/adequacy/cross_effects.csv) and [averaging](reports/adequacy/cross_averaging.csv).
