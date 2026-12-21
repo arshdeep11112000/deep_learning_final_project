@@ -281,7 +281,28 @@
 \end{frame}
 
 %---------------------------------------------------------------- Part C
-\begin{frame}{Part C. The pairwise VAE turns stock returns into a covariance matrix}
+\begin{frame}{Part C compares covariance forecasts on the same portfolio}
+  \sub{Data and stock selection}
+  \begin{itemize}
+    \item Weekly U.S. stock total returns. For development, select the 100 most liquid eligible stocks each week using the prior year's dollar volume.
+    \item For the portfolio follow-up, fix the universe to the 100 stocks with the highest average daily share volume in 2002 among names with at least 200 observations.
+  \end{itemize}
+  \medskip
+  \sub{Evaluation periods}
+  \begin{itemize}
+    \item \textbf{Development.} 304 weeks from January 2013 to October 2018. Compare forecasts against next week's returns.
+    \item \textbf{Portfolio follow-up.} 107 weeks from November 2018 to November 2020. Refit the VAE each year using the prior five years of weekly training examples.
+  \end{itemize}
+  \medskip
+  \sub{Portfolio comparison}
+  Swap the 52-week Ledoit--Wolf covariance estimate for the pairwise VAE in Part B's
+  minimum-variance portfolio. Both portfolios are long only, with 2\% stock caps,
+  25\% sector caps and 10 basis points in fees per dollar traded.
+  \note{(0:35) The development universe changes with liquidity. The portfolio follow-up uses the same fixed stock list as Part B and applies its weekly eligibility rules. No return forecast is used in this comparison. The follow-up covers a previously reviewed window.}
+\end{frame}
+
+%---------------------------------------------------------------- Pairwise VAE
+\begin{frame}{The pairwise VAE turns stock returns into a covariance matrix}
   \sub{Input: 104 weekly returns for each of 100 stocks}
   We standardize each stock's returns. A shared encoder compresses each history into
   32 features. A variational autoencoder (VAE) then learns a summary of the whole market.
