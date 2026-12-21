@@ -2,3 +2,6 @@ outputs/
 __pycache__/
 .ipynb_checkpoints/
 sp500_prices_with_metadata.parquet
+.venv*/
+.mplconfig/
+/results/

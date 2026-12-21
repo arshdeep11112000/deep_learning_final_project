@@ -1,6 +1,6 @@
 # Shared changes for alpha, risk and backtesting
 
-**Rebuild price-only features, labels, forecasts and portfolio results before comparing models.** Existing exported files can have the old convention even when the input-keyed cache correctly misses. Run experiments on development dates only until the team agrees to open the assignment window. The root backtest and notebook default to the assignment comparison window.
+**Rebuild price-only features, labels, forecasts and portfolio results before comparing models.** Existing exported files can have the old convention even when the input-keyed cache correctly misses. Run experiments on development dates only until the team agrees to open the assignment window. The root backtest and [baseline notebook](systematic_equity_strategy_baseline.ipynb) default to the assignment comparison window. The [transformer notebook](systematic_equity_strategy.ipynb) has its own adjusted-close preprocessing and fixed universe. The shared backtest correction does not change that notebook.
 
 ## Returns and the data audit
 

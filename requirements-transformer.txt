@@ -1,0 +1,12 @@
+# Python 3.11 recommended; Intel macOS has no recent PyTorch wheels.
+numpy<2
+pandas>=2.0,<3
+torch>=2.2,<3
+scikit-learn>=1.3,<2
+xgboost>=2,<4
+scipy>=1.10,<2
+pyarrow>=14
+matplotlib>=3.7
+seaborn>=0.12
+ipython>=8
+nbformat>=5

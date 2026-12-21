@@ -1,8 +1,10 @@
 # Forward-residual equity baseline
 
+The [transformer notebook](systematic_equity_strategy.ipynb) follows [IMPLEMENTATION.md](IMPLEMENTATION.md). The [forward-residual baseline notebook](systematic_equity_strategy_baseline.ipynb) uses the CLI implementation below. The transformer uses a fixed universe and adjusted closes, while the baseline uses reinvested distributions. Align the return convention and universe before attributing differences to model choice.
+
 **For alpha and portfolio work, read the [shared research changes](RESEARCH_CHANGES.md) before reusing forecasts.** The baseline now uses reinvested distributions. See the [covariance research index](research/README.md) for development results. The CLI below runs the assignment comparison window.
 
-Use the notebook or run the CLI from the repository root using the project environment.
+Use the baseline notebook or run the CLI from the repository root using the project environment.
 
 ```powershell
 ..\.venv\Scripts\python.exe backtest.py --data-dir ../data --universe both --optimizer all
