@@ -37,3 +37,9 @@
 
 - The matched conventional job finished in 1,369 seconds. All eight snapshot models finished in 2,898 seconds on the overlapping worker. Independently loaded their 702 combined fits. All dates, three seeds and eligibility masks agree. Every weekly score has nonzero cross-sectional dispersion. GAT and the randomized control match edge counts at every refit (median 965). The self-only model has zero peer edges.
 - Median best epoch was two for most snapshot models and three for SelfGAT. Investigate short effective training in interpretation. Do not retune on evaluation outcomes. UpdatedML has passed 85 of 104 weekly fits. The last seed of Temporal and Hybrid is in progress.
+
+## Development checkpoint 6 · 01:27 local
+
+- Finished 962 alpha fits. Longest worker took 3,622 seconds. Packed all forecasts, ran 37 main portfolios, 22 reduced-tilt reruns and 24 single-seed runs. No primary gain. Hybrid's exploratory +66 bp net includes +127 bp from fees and −61 bp gross.
+- The notebook's first full run identified a missing rankdata import. Added it and used a Windows selector loop for the kernel client. A fresh 33-cell run completed with process exit zero. Inspected the three figures. All 49 tests passed. This commit is a complete development submission checkpoint.
+- Post hoc diagnostic proposed only after primary results. Refit the exact UpdatedML weekly estimator every four weeks using unchanged labels, hyperparameters, features and 104 training dates. Apply each refit to four evolving feature snapshots. Check the first prediction in each block against the weekly baseline. Compare costs and gross returns with Hybrid and weekly ML. No tuning or replacement of any primary result.

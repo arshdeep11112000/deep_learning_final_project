@@ -2,6 +2,8 @@
 
 **Development analysis · 100 stocks · 104 weekly returns from November 4, 2016 to October 26, 2018**
 
+**Keep the updated ML model with 52-week Ledoit–Wolf as the reference.** None of five planned neural replacements improved net returns on this sample. The clearest practical difference was lower turnover from the neural alpha models. Both neural risk estimates improved a covariance loss over basic shrinkage but failed to beat a stronger conventional estimator on that loss. The assignment holdout remains closed.
+
 This study separates two decisions. First, can neural models rank next week's returns after controlling for five factors? Second, does neural denoising produce a better estimate of the risks of holding these stocks together? A better forecast can fail to improve an implementable strategy. We therefore score the forecasts directly and pass them through the same constrained optimizer.
 
 ## Design and data
@@ -58,3 +60,72 @@ QLIKE is log determinant plus squared whitened return per stock in weekly decima
 
 Compared with LW52, VAE improves QLIKE by 0.163 [0.037, 0.300] and diffusion by 0.199 [0.091, 0.330]. Both advantages reverse against Sector, with gains of −0.085 [−0.123, −0.049] and −0.049 [−0.065, −0.031]. Relative to matched deterministic controls the gains are −0.00030 [−0.00072, 0.00006] and −0.00191 [−0.00425, 0.00043]. Both stochastic models also have slightly higher pair loss than their controls, by less than 0.02% each. The evidence favors structured shrinkage over the simplest reference. It does not isolate a benefit from stochastic modeling. [Paired loss estimates](reports/integration/risk_paired.csv)
 
+
+![Risk calibration by common eigenvector group](reports/integration/calibration.png)
+
+## Portfolio evidence
+
+The first six rows are the baseline and planned comparisons. Remaining rows are explanatory. Ratios use 52 weekly periods per year. Sharpe and Sortino use returns above cash, with downside measured across all weeks. Maximum drawdown includes the opening dollar. Calmar divides CAGR by absolute drawdown. Win rate counts positive net weeks. Turnover is the average weekly sum of purchases and sales as a fraction of portfolio value.
+
+| Alpha / risk | CAGR | Sharpe | Sortino | Max DD | Calmar | Win rate | Turnover |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| UpdatedML / LW52 | 13.11% | 1.07 | 1.52 | -9.40% | 1.39 | 57.7% | 55.3% |
+| Combined / LW52 | 12.55% | 1.04 | 1.49 | -9.49% | 1.32 | 61.5% | 33.5% |
+| UpdatedML / VAE | 12.32% | 1.02 | 1.46 | -9.24% | 1.33 | 59.6% | 57.7% |
+| UpdatedML / Diffusion | 12.25% | 1.01 | 1.44 | -9.41% | 1.30 | 58.7% | 59.8% |
+| Combined / VAE | 12.15% | 1.00 | 1.43 | -9.47% | 1.28 | 59.6% | 33.6% |
+| Combined / Diffusion | 12.82% | 1.05 | 1.51 | -9.26% | 1.38 | 60.6% | 34.3% |
+| MatchedML / LW52 | 11.97% | 1.02 | 1.47 | -8.23% | 1.46 | 59.6% | 33.9% |
+| MLP / LW52 | 14.26% | 1.14 | 1.67 | -8.86% | 1.61 | 62.5% | 39.5% |
+| Cross / LW52 | 12.88% | 1.09 | 1.57 | -8.91% | 1.45 | 61.5% | 31.8% |
+| Temporal / LW52 | 12.75% | 1.05 | 1.49 | -9.12% | 1.40 | 62.5% | 33.9% |
+| Hybrid / LW52 | 13.85% | 1.13 | 1.61 | -9.14% | 1.52 | 62.5% | 30.8% |
+| GAT / LW52 | 11.60% | 0.97 | 1.37 | -10.06% | 1.15 | 62.5% | 33.9% |
+| Neural / LW52 | 13.34% | 1.10 | 1.58 | -9.71% | 1.37 | 60.6% | 30.2% |
+| UpdatedML / Sector | 11.93% | 0.98 | 1.39 | -9.69% | 1.23 | 60.6% | 61.7% |
+| UpdatedML / Zero | 13.55% | 1.09 | 1.54 | -9.29% | 1.46 | 63.5% | 43.4% |
+| UpdatedML / Constant | 13.49% | 1.09 | 1.56 | -9.11% | 1.48 | 60.6% | 63.0% |
+
+![Net wealth and drawdowns](reports/integration/wealth.png)
+
+### Planned comparisons
+
+Each row subtracts UpdatedML / LW52. Gross change less incremental fees equals the net change, subject to rounding. These are annualized **arithmetic** basis points, so they differ from changes in compounded CAGR. A negative fee change is a saving.
+
+| Strategy | Gross | Fees | Net | Paired 95% interval | Holm p |
+|---|---:|---:|---:|---:|---:|
+| Combined / LW52 | −164 | −113 | −51 | [−445, 332] | 1.000 |
+| UpdatedML / VAE | −59 | 13 | −72 | [−213, 66] | 1.000 |
+| UpdatedML / Diffusion | −54 | 23 | −77 | [−193, 32] | 0.875 |
+| Combined / VAE | −199 | −112 | −86 | [−478, 278] | 1.000 |
+| Combined / Diffusion | −135 | −109 | −26 | [−370, 318] | 1.000 |
+
+All five intervals include zero. The smallest adjusted p-value remains above 0.55 under either eight or 26-week blocks. All five paired Sharpe-change intervals also include zero. For example, the Combined / LW52 change is −0.03 [−0.44, 0.35]. With only 104 weeks, differences of practical interest remain plausible in either direction. We cannot conclude that the models are equivalent.
+
+![Paired net return differences](reports/integration/paired.png)
+
+## What the ablations explain
+
+**Stock ranking was weak.** Mean weekly Spearman correlations with future residuals were 0.0138 for UpdatedML, 0.0153 for Cross, 0.0052 for Hybrid, 0.0039 for GAT and 0.0053 for Combined. Each interval includes zero. Random edges produced 0.0190, illustrating the danger of choosing a graph after seeing this sample. Gross portfolio returns also reflect exposures to systematic factors and the constraints. They need not track residual rank accuracy.
+
+**The strongest observed neural returns were exploratory.** The stockwise MLP gained 104 bp [−319, 484] net over UpdatedML, of which 82 bp came from fees. Hybrid gained 66 bp [−344, 429] despite losing 61 bp gross, thanks to 127 bp lower fees. Its individual seeds gained 157, 31 and 152 bp. MLP varied from −143 to +159 bp. Combined scores are averaged before nonlinear optimization, so the ensemble return can fall outside its individual seed range. Repeated seeds tell us about training variation only.
+
+**Attention and edges did not earn a clear premium.** Cross and Temporal trailed the MLP by 129 and 136 bp. Hybrid gained 98 bp against Temporal and 92 against Cross. GAT trailed self-only attention by 84 bp, random edges by 73 and correlation-only edges by 106. It beat sector-only attention by 22 and GCN by 141. Every paired interval in this group includes zero. The median graph contained 965 peer links, of which 794 were already available from sector membership. Extra links were largely redundant with a broad sector graph.
+
+**Individual contributions depend on the ensemble.** Adding GAT or Hybrid to its respective four-member combination contributed about 25 bp each. Adding Cross, Temporal or UpdatedML contributed −14, −4 and −71 bp respectively. All five intervals include zero. The matched conventional specification lagged UpdatedML by 106 bp. Changing label scale, training dates and hyperparameters together prevents attributing that difference to one choice.
+
+**The optimizer did react to risk.** With UpdatedML, VAE and diffusion moved an average 10.4% and 10.7% of capital relative to LW52, with annualized gross tracking errors of 1.05% and 1.00%. Yet the stronger Sector forecast produced 11.93% CAGR and Zero produced 13.55% even though Zero severely missed market risk. This is why realized P&L alone cannot validate covariance quality. Against AE, VAE shifted just 0.009% of capital and earned 0.05 bp more per year. Diffusion shifted 0.93% versus Direct and earned 12 bp less. Its comparison with Direct under combined alpha was nearly flat at +0.37 bp. Neither stochastic feature shows a dependable practical gain.
+
+**Joint changes were not additive.** Diffusion cost 77 bp with UpdatedML but added 26 bp with Combined, yielding a +103 bp interaction [−24, 236]. The analogous VAE interaction was +37 [−67, 151]. Neither is precise enough to justify choosing a specific pairing.
+
+**Costs matter.** Combined / LW52 lagged the baseline by 164, 108 and 51 bp at costs of zero, five and ten bp per dollar traded, then led by 62 bp at 20 bp. At ten bp costs, reducing the common tilt from 25 to three bp changed the same comparison to +36 bp. The baseline trains weekly and most alternatives every four weeks. Turnover savings may partly reflect cadence. A fixed tilt also gives very noisy scores meaningful positions.
+
+## Limits and decision
+
+We would retain UpdatedML / LW52 for comparison and treat the hybrid model as a hypothesis about turnover. The VAE and diffusion estimates show that denoising can improve covariance forecasts without improving this strategy. These results cover specific architectures, constraints, years and training budgets. They cannot establish an upper bound on neural performance.
+
+The effective sample is small. Shared market shocks link stocks, training windows overlap, and there are only about nine 12-week blocks. Of 780 neural alpha fits, 277 selected the first epoch and the median selected epoch was two. Early stopping, dropout, regularization, purges, graph controls and seed averaging limit overfitting. Early stopping could also miss slowly learned structure. The experiments build on prior development work, and adjustment across five comparisons cannot erase earlier design search. The integrated run excludes the assignment period. We make no claim that prior team research was blind to it.
+
+A useful next development test would keep UpdatedML's target and hyperparameters fixed while matching the four-week refit cadence. A second would compare Hybrid to a simple smoothed ML score at similar turnover. Either could test whether the fee savings require deep learning. Freeze any later comparison before looking at new dates.
+
+[Notebook](systematic_equity_strategy.ipynb) · [All 37 portfolios](reports/integration/metrics.csv) · [Paired tests](reports/integration/contrasts.csv) · [Implementation effects](reports/integration/effects.csv) · [Seed checks](reports/integration/seeds.csv) · [Sensitivity](reports/integration/sensitivity.csv) · [Reproduction guide](INTEGRATION.md)
