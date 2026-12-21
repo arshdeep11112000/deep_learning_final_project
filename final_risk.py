@@ -76,25 +76,25 @@ def portfolio(name, d, matrices):
     return result, f, np.array(positions)
 
 
-def diagnostics(d,covs):
+def diagnostics(d,covs,*,out=OUT,pairs=PAIRS):
     metrics, _, weekly = ev.matrix_diagnostics(covs,d["returns"],d["sd"])
-    metrics.to_csv(OUT/"matrix.csv",index=False)
+    metrics.to_csv(out/"matrix.csv",index=False)
     weekly["date"] = d["dates"][weekly.week]
-    weekly.to_csv(OUT/"matrix_weekly.csv", index=False)
+    weekly.to_csv(out/"matrix_weekly.csv", index=False)
     print(metrics.to_string(index=False),flush=True)
     rows = []
     for metric in ["q","pair"]:
         panel = weekly.pivot(index="week",columns="model",values=metric)
-        for model,ref in PAIRS:
+        for model,ref in pairs:
             diff = (panel[ref]-panel[model]).values
             rows.append(dict(metric=metric,model=model,ref=ref,
                              **ev.interval(diff,ev.block_weights(len(diff),8))))
-    pd.DataFrame(rows).to_csv(OUT/"matrix_gains.csv",index=False)
+    pd.DataFrame(rows).to_csv(out/"matrix_gains.csv",index=False)
 
 
-def evaluate(d,covs):
+def evaluate(d,covs,*,out=OUT,models=MODELS,pairs=PAIRS):
     stats, weekly, weights = [], [], {}
-    for name in MODELS:
+    for name in models:
         result, frame, weights[name] = portfolio(name,d,covs[name])
         if name=="LW52":
             # d33c5c2 reports/gnn/reference_portfolios_seed42.csv
@@ -103,16 +103,16 @@ def evaluate(d,covs):
                  .44457953,.64485981,.09582456],atol=.0001)
         stats.append(result)
         weekly.append(frame)
-        pd.DataFrame(stats).to_csv(OUT/"portfolio.csv",index=False)
-        pd.concat(weekly).to_csv(OUT/"ledger.csv",index=False)
-        np.savez_compressed(OUT/"weights.npz",**weights)
+        pd.DataFrame(stats).to_csv(out/"portfolio.csv",index=False)
+        pd.concat(weekly).to_csv(out/"ledger.csv",index=False)
+        np.savez_compressed(out/"weights.npz",**weights)
     panel = pd.concat(weekly).pivot(index="date",columns="model",values="net")
     n = len(panel)
     blocks = ev.block_weights(n,8)
     def vols(x):
         return np.sqrt(52*n/(n-1)*(blocks@(x*x)-(blocks@x)**2))
     rows = []
-    for model,ref in PAIRS:
+    for model,ref in pairs:
         if ref not in panel:
             continue
         x,y = panel[model].values,panel[ref].values
@@ -127,7 +127,7 @@ def evaluate(d,covs):
     table = pd.DataFrame(rows)
     table.loc[:3,"holm"] = ev.holm(table.p.iloc[:4].values)
     print(table.to_string(index=False))
-    table.to_csv(OUT/"portfolio_gains.csv",index=False)
+    table.to_csv(out/"portfolio_gains.csv",index=False)
 
 
 if __name__ == "__main__":
