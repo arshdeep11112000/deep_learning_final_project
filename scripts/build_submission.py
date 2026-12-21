@@ -39,6 +39,7 @@ code("""
 from pathlib import Path
 import numpy as np
 import pandas as pd
+from scipy.stats import rankdata
 import matplotlib.pyplot as plt
 from IPython.display import display
 from threadpoolctl import threadpool_limits
@@ -266,6 +267,9 @@ if __name__=='__main__':
     import sys
     target=root/'systematic_equity_strategy.ipynb'
     if '--execute' in sys.argv:
+        if sys.platform=='win32' and sys.version_info<(3,14):
+            import asyncio
+            asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
         os.environ.update({k:'1' for k in ('OMP_NUM_THREADS','OPENBLAS_NUM_THREADS','MKL_NUM_THREADS')})
         NotebookClient(book,timeout=1200,kernel_name='python3',record_timing=False).execute()
         for c in book.cells:
