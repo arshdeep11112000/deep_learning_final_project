@@ -90,4 +90,57 @@ def grid(stage):
         print(tab.round(4).to_string(index=False))
     return tab
 
+def history():
+    from sklearn.covariance import ledoit_wolf
+    with np.load(OUT/'history.npz') as f:
+        data=dict(f)
+    dates=pd.DatetimeIndex(data['dates'])
+    assert dates.equals(pd.date_range('2007-01-12','2018-10-26',freq='W-FRI'))
+    base,original=run.load_risk()
+    raw=run.load_alpha(base)
+    assert data['key']==base['key']
+    r=data['history']
+    cov=np.array([ledoit_wolf(r[i:i+52])[0] for i in range(len(dates))]).astype('f').astype(float)
+    np.testing.assert_allclose(cov[-104:],original['LW52'],atol=1e-9)
+    np.testing.assert_allclose(r[-104:],base['returns'])
+    s=ev.signals({k:data[k] for k in ['UpdatedML','Hybrid']})
+    for k in s:
+        np.testing.assert_allclose(s[k][-104:],ev.signals(raw)[k])
+    ic={k:ev.rank_ic(v,data['labels']) for k,v in s.items()}
+    rows=[];annual=[];weekly=[]
+    for policy,common in [('floor',np.maximum(data['common'],.0001)),('fixed',np.full(len(dates),.001))]:
+        m=dict(common=common,groups=data['groups'],returns=r[53:])
+        weights={k:ev.allocate(x,cov,common,m['groups'],.0025) for k,x in s.items()}
+        # Each standalone window pays an opening trade. Pooled returns stay continuous.
+        for label,idx in [('earlier',slice(None,512)),('original',slice(512,None)),('pooled',slice(None))]:
+            b={k:ev.account(w[idx],m['returns'][idx],cov[idx]) for k,w in weights.items()}
+            h,u=b['Hybrid'],b['UpdatedML']
+            if label=='pooled':
+                for k,v in b.items():
+                    weekly.append(v.assign(date=dates,model=k,policy=policy,ic=ic[k]))
+                for year in dates.year.unique():
+                    y=dates.year==year
+                    annual.append(dict(policy=policy,year=year,weeks=y.sum(),
+                        net_bp=52e4*(h.net-u.net)[y].mean(),ic=(ic['Hybrid']-ic['UpdatedML'])[y].mean()))
+            for length in [8,12,26]:
+                delta=paired(h.net*52e4,u.net*52e4,length)
+                change=paired(ic['Hybrid'][idx],ic['UpdatedML'][idx],length)
+                row=dict(policy=policy,period=label,block=length,weeks=len(h),
+                         floor_weeks=(data['common'][idx]<.0001).sum() if policy=='floor' else 0,
+                         **delta,**{'ic_'+k:v for k,v in change.items()},
+                         net_equiv=delta['low90']>-100 and delta['high90']<100,
+                         ic_equiv=change['low90']>-.01 and change['high90']<.01,
+                         gross_bp=52e4*(h.gross-u.gross).mean(),fee_saving=520*(u.turn-h.turn).mean())
+                for k,v in b.items():
+                    row[k+'_ic']=ic[k][idx].mean()
+                    row.update({k+'_'+a:y for a,y in ev.metrics(v,data['rf'][idx]).items()})
+                rows.append(row)
+    table=pd.DataFrame(rows)
+    table.to_csv(OUT/'history.csv',index=False)
+    pd.concat(weekly).to_csv(OUT/'history_weekly.csv',index=False)
+    pd.DataFrame(annual).to_csv(OUT/'history_years.csv',index=False)
+    print(table.query('block==12').iloc[:,:24].round(4).to_string(index=False))
+    return table
+
+
 
