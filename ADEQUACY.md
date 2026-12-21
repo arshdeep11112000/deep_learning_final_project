@@ -34,3 +34,23 @@ The 12-week paired intervals include zero for all six rank and all six net chang
 ### Unplanned investigation of the largest change
 
 The correlation-trained Cross ensemble beat UpdatedML by 312 bp/year [−31, 626], comprising 163 bp of residual exposure, 31 bp of systematic exposure and 118 bp in fee savings. The FF5 split is an accounting identity based on the lagged residual label. It is not a causal estimate of skill. Both halves were positive. Dropping its three strongest relative weeks still left +177 bp/year. Individual starts gave −61, +1 and +44 bp/year. We reran the same three signals with the averaging order reversed. The average of three sets of optimized weights beat ML by just 21 bp. The original standardized score ensemble moved 15% of capital relative to this weight average and gained 304 bp gross, paying 13 bp more in fees. The two operations do not commute under the nonlinear capped allocation rule. This is a post hoc explanation of a selected outcome, not evidence of a repeatable gain. No replacement of the registered historical models. See [attribution](reports/adequacy/cross_effects.csv) and [averaging](reports/adequacy/cross_averaging.csv).
+
+## Stage 3
+
+A one-factor sensitivity screen used 24 weeks at six origins and seed 42. The comparator is that same seed and subset, not the original full ensemble. Increasing history from 104 to 208 weeks changed mean IC by +0.0119 for Cross, +0.0174 for Hybrid and −0.0078 for GAT. No setting won consistently across architectures. Reducing dropout and weight decay together improved Hybrid in six of six blocks (+0.0287 IC). The higher learning rate improved Cross in five of six blocks (+0.0400 IC). Both are selected observations from 18 changes. Neither changes the frozen historical models. Use [the grid](reports/adequacy/stage3.csv) to distinguish direction from consistency. No disjoint-block turnover or significance estimates.
+
+## Stage 4
+
+The weekly ML signal is standardized before exponential smoothing and standardized again afterward. A missing name restarts at its new observation. Candidate current weights are 0.125, 0.25, 0.5, 0.75 and 1. The adaptive control starts at 0.5 and updates every 13 weeks using the closest average turnover from past trades, excluding inception and the previous week. It stayed at 0.5 throughout. Its identical result is one observation.
+
+| Signal | Rank IC | Weekly turnover | CAGR | Sharpe |
+|---|---:|---:|---:|---:|
+| UpdatedML | 0.0138 | 55.25% | 13.11% | 1.07 |
+| Past-matched smoothed ML | 0.0159 | 32.88% | 14.89% | 1.20 |
+| Hybrid | 0.0052 | 30.82% | 13.85% | 1.13 |
+
+Hybrid saved 11 bp in annual fees but lagged by 103 bp gross and 93 bp net [−473, 254] against the adaptive control. Trading persistence is achievable with a simple filter. This does not establish that the filter will outperform in other periods. [All fixed filters and paired results](reports/adequacy/smoothing.csv).
+
+## Reproduction
+
+Run from the integration repository with its full training dependencies and data. Use python scripts/audit_pipeline.py N N for stage N, or omit the numbers for the full sequence. Stage 2 and 3 packs check exact positions. Earlier source hashes create separate cache directories. Use python audit_attribution.py after stage 2 for the post hoc decomposition. Stage 5 uses four disjoint block workers and 896 caches for the earlier weeks. Preserve the history NPZ and weekly outputs for review. The resume_audit.py helper is only for an interrupted run with four active stage 2 workers. Evaluation and fitting are separated so paired estimates can be checked directly from weekly evidence.
