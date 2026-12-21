@@ -1,6 +1,6 @@
 # Original pairwise VAE follow-up
 
-Slides 10–14 use **Pair**. Rows called VAE in the older matrix cache belong to the separate PCA experiment. PairAE removes sampling and the KL penalty. No model selection on the 107-week follow-up. This window had already been inspected and the model choice was retrospective.
+Slides 10–16 use **Pair**. Rows called VAE in the older matrix cache belong to the separate PCA experiment. PairAE removes sampling and the KL penalty. No model selection on the 107-week follow-up. This window had already been inspected and the model choice was retrospective.
 
 ## Development and hindsight
 
@@ -17,3 +17,11 @@ Run `python pair_followup.py` in the integration environment to replay the [save
 [Matrix diagnostics](matrix.csv) report Pair QLIKE −5.525, standardized RMS 1.164 and predicted/realized volatility ratios 1.062, 0.833 and 0.704 along the lowest 25, middle 74 and largest common LW104 directions. The [paired gains](matrix_gains.csv) versus LW52 were 0.195 [0.023, 0.364] in QLIKE and 0.090 [−0.029, 0.286] in pairwise loss. Pair lost 0.012 [0.003, 0.023] in QLIKE to PairAE. Constant correlation scored −5.534, zero correlation −4.779. The comparison with LW52 includes different lookbacks.
 
 [Portfolio results](portfolio.csv) and [paired differences](portfolio_gains.csv) use 4,000 paired eight-week circular block draws. VAE minus LW52 annualized mean return was +0.61 percentage points [−1.28, 2.55], distinct from the difference in compound returns. Volatility increased 0.20 points [−0.48, 0.76]. Against PairAE, the VAE reduced volatility by 0.007 points [−0.057, 0.057]. These pointwise intervals condition on one training seed. The Holm column covers the two volatility contrasts. All comparisons are exploratory.
+
+## Position limits and trading costs
+
+Run `python pair_constraints.py` in the integration environment. [Results](constraints.csv), [weekly ledger](cap_ledger.csv) and [weights](cap_weights.npz) use the previously reviewed 107-week follow-up, without refitting. The published row reproduces the original SLSQP positions and all weekly net returns. The other four rows independently solve each long-only quadratic program with Clarabel at high precision, including the reference limits. This keeps the solver fixed within the sensitivity test. Its reference volatility gap is 0.190 points versus 0.197 with SLSQP. Use the published row for the fee comparison.
+
+Mean active share is half the absolute distance between the two weight vectors. Removing both limits raised it by 31.4 percentage points [28.5, 35.0]. Annualized tracking error rose from 1.62% to 6.27%. The change in the pairwise VAE minus LW52 volatility gap was −0.018 percentage points [−1.228, 1.261]. The limits compressed holdings differences, but no reliable change in relative volatility emerged. Intervals use the same 4,000 paired circular eight-week draws across policies. These are exploratory comparisons.
+
+The baseline traded 9.5825% of capital weekly versus 10.4143% for Pair, using absolute buys plus sales from drifted holdings. At ten basis points per dollar, the extra cost was 4.33 bp annually. Gross annualized mean return advantage 65.31 bp less costs gives 60.98 bp net. The volatility gap moved from 0.201 to 0.197 percentage points. This is a ledger decomposition with the same trades, not a counterfactual optimization under different fees.
