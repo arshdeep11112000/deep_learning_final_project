@@ -1,0 +1,26 @@
+{
+  "panel": "0296d4174741b963",
+  "cutoff": "2017-10-27",
+  "common_weeks": 929,
+  "common_teachers": 668,
+  "stocks": 100,
+  "eligible_min": 99,
+  "eligible_mean": 99.70192307692308,
+  "eligible_max": 100,
+  "teacher_weeks": 720,
+  "history_start": "2005-01-07",
+  "sector_counts": {
+    "Technology": 31,
+    "Consumer Cyclical": 15,
+    "Healthcare": 14,
+    "Financial Services": 10,
+    "Consumer Defensive": 9,
+    "Energy": 8,
+    "Industrials": 7,
+    "Utilities": 2,
+    "Communication Services": 2,
+    "Basic Materials": 2
+  },
+  "max_abs_weekly_return": 0.3029169783096486,
+  "missing_holding_returns": 0
+}

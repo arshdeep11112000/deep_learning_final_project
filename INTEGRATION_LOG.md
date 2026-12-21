@@ -20,3 +20,9 @@
 
 - Supersede the first Direct result at 06aceed. The integrated adapter passed an unrecognized string to the sampler, sending the direct regressor through an untrained reverse gate. The invalid comparison must be discarded. Refit the risk grid in 176 seconds with explicit dispatch, a fail-closed sampler and an exact zero draw-variation check. Direct now gets QLIKE −6.22174. Diffusion gain is −0.00191 [−0.00425, 0.00043]. This agrees in direction with prior evidence. Other risk estimates are unchanged.
 - Tightened bundle checks to enforce weekly alignment, seed order, forecast dimensions and the same input key. Lightweight replay imports training packages only when needed. MatchedML began in its own worker so the sequential worker can reuse those checkpoints.
+
+## Development checkpoint 3 · 00:43 local
+
+- All 44 tests passed after correction. The notebook generator compiled 32 cells. Recorded setup, code ownership, legacy pitfalls, cache and rerun instructions in INTEGRATION.md.
+- Rebuilt through October 27, 2017. The first check compared the extra initial price with a returns-length slice. Corrected the audit to align each array to its own length. All 929 overlapping return weeks, features, valid masks, observable targets and 668 overlapping sector teacher matrices agree. Daily reinvested returns compound to the weekly holding returns. The common screen retains 99–100 stocks per week. No missing realized return.
+- At 00:43, 33/104 weekly baseline fits and 20/78 matched baseline fits were complete. First seed for all eight snapshot models is cached. Graph and time-series model jobs continue.
