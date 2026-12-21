@@ -1,23 +1,31 @@
-# Part C | Option B speaking notes
+# Part C | Original pairwise VAE
 
-## 10. Why the risk estimate matters
+## 10. Why risk matters
 
 (0:30) In Part B the portfolio did quite well without an alpha signal. That made us ask whether we could improve the risk estimate instead. If two stocks always move together, splitting our money between them buys us no diversification. If we underestimate how closely they move together, we think we are safer than we really are.
 
-## 11. How the VAE reconstructs covariance
+## 11. How the model learns
 
-(0:45) Imagine a broad market move that affects most stocks. PCA finds patterns like that in historical returns. The VAE learns how much weight to give each pattern and how much its estimated stock exposures might vary. We want the reconstruction to work even when those estimates are a little off. For trading we turn off the random variation. We trained on past estimates and judged the portfolios using subsequent returns.
+(0:45) Imagine two banks. The network sees each bank's history, how closely it moved with other stocks and a summary of the whole market. It learns two exposures per stock. Similar exposures imply that two stocks tend to move together. The network learns these exposures directly. Only the two market values are sampled. The reconstruction target is a historical estimate, so we still have to check against future returns.
 
-## 12. What changed in the portfolio
+## 12. What QLIKE tells us
 
-(0:35) We gave each risk matrix to the same optimizer without return forecasts. About one dollar in ten was allocated differently on an average date, so the model did change the portfolio. But volatility barely moved and the Sharpe ratios were the same to two decimals. Over these two years we could not establish an advantage large enough to justify the extra complexity.
+(0:45) The second term penalizes surprises in combinations that were supposed to be safe. The first stops us from predicting huge risks everywhere. Negative values are normal for decimal returns. All models use the same volatility estimates on a changing universe of 100 stocks. The VAE gained 0.021 over constant correlation, with a paired interval of 0.013 to 0.029. Its advantage over the same network without sampling was only 0.002 and the interval included zero.
+
+## 13. How much room remains
+
+(0:40) The past-only blend is feasible in principle, and its gain shows that there was room to improve. We used it as the reference to change only the timing of the daily information. Neither future window is available to an investor. This experiment cannot tell us the best achievable score. We did not tune or trade the blend.
+
+## 14. Portfolio results
+
+(0:40) This test returns to Part B's fixed universe and its 52-week Ledoit--Wolf benchmark. The VAE uses 104 weeks of history. The interval for the QLIKE gain was 0.023 to 0.364. QLIKE measures the full matrix, while this portfolio is one constrained combination of stocks. The return interval refers to the annualized average weekly difference, not compound growth. We would keep the simpler estimator for this mandate.
 
 ## If asked
 
-**Why use Ledoit–Wolf for training and comparison?** We needed a smoother historical target because the true covariance is unknown. We trained the VAE to approximate a 104-week Ledoit–Wolf correlation matrix through four components. Our practical comparison was Part B's existing 52-week Ledoit–Wolf covariance. The lookbacks differ, so this tests replacing the risk model as a whole.
+**Where is the covariance matrix?** Standardizing stock returns gives us correlations. We calculate the full correlation matrix inside the model to weight peer information. After reconstruction we multiply each correlation by the two stocks' volatilities to get their covariance.
 
-**What went into the optimizer?** For each pair, we multiplied the reconstructed correlation by both stocks' trailing 52-week volatilities. This gives a covariance. Repeating that for every pair gives the risk matrix.
+**Did sampling help?** The deterministic version performed similarly. It had slightly better QLIKE on the 107 weeks and almost identical annual volatility (21.72% versus 21.71%). We cannot credit sampling for the gains against Ledoit–Wolf.
 
-**How do we know the change was small?** Annual volatility fell from 21.52% to 21.45%. We compared the portfolios on the same weeks. The uncertainty interval includes both a small increase and a reduction in risk.
+**Why do the tables use different baselines?** The original study compares correlations on 104 weeks of history. The later portfolio follows the team's 52-week baseline. The stock selection also differs. Compare models within each table.
 
-[Full results and methods](../reports/holdout/README.md)
+[Detailed results](../reports/pair_followup/README.md)

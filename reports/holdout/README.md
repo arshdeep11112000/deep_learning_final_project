@@ -54,4 +54,4 @@ One fixed universe, one constrained objective and 107 weeks including the COVID 
 
 ## Option B presentation
 
-The [three-slide speaking outline](../../presentation/part_c_narrative.md) covers slides 10–12. Slide 10 illustrates an equal-weight two-stock portfolio with annual volatility 0.20 times the square root of (1 + correlation) / 2. Slide 11 describes the [matrix VAE](../../matrix_layers.py) and its [historical training](../../integrated_risk.py). The [development validation grid](vae_development_validation.csv) records the component choices. Slide 12 compares VAE and LW52 in the matched 107-week test. The broader research and controls remain in the report. No models were refitted to revise the talk.
+The [original pairwise VAE follow-up](../pair_followup/README.md) now supplies the presentation results. This directory preserves the earlier PCA-based experiment separately.

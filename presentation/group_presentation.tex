@@ -304,62 +304,116 @@
   With 100 stocks, the covariance matrix describes risk for 4,950 pairs.
   If some pairs look unusually safe together by chance, the optimizer can put too much
   money in them. We tested whether a variational autoencoder (VAE) could reduce that noise.
-  \foot{The two-stock example is illustrative. In the backtest, we replaced Part B's Ledoit--Wolf risk estimate with the VAE reconstruction and kept the portfolio rules fixed.}
+  \foot{The two-stock example is illustrative. In the backtest, we replaced Part B's Ledoit--Wolf estimate with the original pairwise VAE reconstruction and kept the portfolio rules fixed.}
   \note{(0:30) In Part B the portfolio did quite well without an alpha signal. That made us ask whether we could improve the risk estimate instead. If two stocks always move together, splitting our money between them buys us no diversification. If we underestimate how closely they move together, we think we are safer than we really are.}
 \end{frame}
 
-%---------------------------------------------------------------- VAE
-\begin{frame}{How the VAE turns historical returns into a risk estimate}
-  \sub{An autoencoder learns to rebuild data from a smaller description}
-  Each week we took 104 weeks of returns for 100 stocks. We separated the covariance
-  matrix into individual stock volatilities and correlations, then trained the VAE on
-  the correlations.
+%---------------------------------------------------------------- Pairwise VAE
+\begin{frame}{How the pairwise VAE learns which stocks move together}
+  \sub{The encoder reads 104 weekly returns for each stock}
+  We standardize each stock's returns and use the same small network to summarize
+  its history in 32 numbers. The decoder combines three sources of information.
   \par\medskip
   \centering
   \begin{tikzpicture}
-    \node[box,text width=3.65cm] (a) {\textbf{Compress with PCA}\\Find the four strongest patterns of stocks moving together};
-    \node[box,text width=3.65cm,right=7mm of a] (b) {\textbf{Encode}\\Learn how strongly to weight each pattern and how uncertain it is};
-    \node[box,text width=3.65cm,right=7mm of b] (c) {\textbf{Decode}\\Combine the four patterns and each stock's own risk to rebuild correlations};
-    \draw[arr] (a)--(b);\draw[arr] (b)--(c);
+    \node[box,text width=4.6cm] (a) {The stock's own history\\32 features};
+    \node[box,text width=4.6cm,below=2mm of a] (b) {Other stocks' features weighted by their correlation with this stock\\32 features};
+    \node[box,text width=4.6cm,below=2mm of b] (c) {A market summary from all stocks\\2 values};
+    \node[box,text width=3.35cm,right=8mm of b] (d) {Decoder\\Learn each stock's exposure to two common sources of risk};
+    \node[box,text width=3.35cm,right=8mm of d] (e) {Reconstruct all 4,950 correlations and restore stock volatilities};
+    \draw[arr] (a.east)--(d.west);\draw[arr] (b.east)--(d.west);
+    \draw[arr] (c.east)--(d.west);\draw[arr] (d)--(e);
   \end{tikzpicture}
-  \par\medskip\raggedright
-  \sub{What makes it variational?}
-  During training, the VAE tries slightly different stock exposures to each pattern.
-  We reward reconstructions that stay close to a smoother estimate of correlations
-  from the same historical data.
-  \par\medskip
-  \sub{What goes into the optimizer?}
-  We use the average exposures, rebuild the correlations and put back each stock's
-  52-week volatility. The resulting covariance matrix determines the portfolio weights.
-  \foot{PCA stands for principal component analysis. Four components performed best in earlier tests with 2, 4, 8 and 24. The training target was 104-week Ledoit--Wolf correlation.}
-  \note{(0:45) Imagine a broad market move that affects most stocks. PCA finds patterns like that in historical returns. The VAE learns how much weight to give each pattern and how much its estimated stock exposures might vary. We want the reconstruction to work even when those estimates are a little off. For trading we turn off the random variation. We trained on past estimates and judged the portfolios using subsequent returns.}
+  \par\medskip\raggedright\small
+  \textbf{What makes it variational?} The network learns a mean and spread for each market
+  value. It samples those values during training and uses their means when forecasting.
+  The stock and peer features go straight to the decoder.
+  \foot{We trained the reconstruction to match a smoother 104-week Ledoit--Wolf correlation matrix. Multiplying each reconstructed correlation by both stocks' 52-week volatilities gives the covariance used for trading.}
+  \note{(0:45) Imagine two banks. The network sees each bank's history, how closely it moved with other stocks and a summary of the whole market. It learns two exposures per stock. Similar exposures imply that two stocks tend to move together. The network learns these exposures directly. Only the two market values are sampled. The reconstruction target is a historical estimate, so we still have to check against future returns.}
 \end{frame}
 
-%---------------------------------------------------------------- Results
-\begin{frame}{The VAE and Ledoit--Wolf portfolios had nearly identical risk}
-  \sub{Same minimum-variance portfolio rules, two covariance estimates}
-  We invested in the same 100-stock universe each week, with no short selling,
-  a 2\% cap per stock and a 25\% cap per sector. We charged 10 basis points per dollar traded.
-  \par\medskip
-  \centering
+%---------------------------------------------------------------- QLIKE
+\begin{frame}{How well did the VAE predict next week's risk?}
+  \sub{QLIKE scores the entire covariance matrix. Lower is better.}
+  Suppose two stocks usually move together. A large gap between their returns should
+  count as a bigger surprise if the model predicted that gap would be tiny.
+  \[
+    \mathrm{QLIKE}=\frac{1}{100}\left(
+    \underbrace{\log\det\widehat\Sigma}_{\text{cost of predicting too much risk}}
+    +\underbrace{r^\top\widehat\Sigma^{-1}r}_{\text{size of the surprise}}\right)
+  \]
+  \sub{304 development weeks, January 2013 to October 2018}
+  \centering\small
   \begin{tabular}{@{}lrr@{}}
     \toprule
-    107 weeks, November 2018 to November 2020 & Ledoit--Wolf & VAE\\
+    Correlation estimate & QLIKE $\downarrow$ & Average squared error per pair $\downarrow$\\
     \midrule
-    Annualized volatility & 21.52\% & 21.45\%\\
-    Compound annual return & 12.31\% & 12.20\%\\
-    Sharpe ratio & 0.58 & 0.58\\
+    Ledoit--Wolf (104 weeks) & $-5.769$ & 1.843\\
+    Same correlation for every pair & $-6.183$ & 1.849\\
+    Pairwise VAE & $\mathbf{-6.204}$ & 1.853\\
+    \bottomrule
+  \end{tabular}
+  \par\medskip\raggedright
+  The VAE improved QLIKE by 0.435 over Ledoit--Wolf. A single common correlation
+  captured 95\% of that gain. Average pairwise error rose slightly.
+  \foot{QLIKE is Gaussian quasi-likelihood loss. We score the forecast $\widehat\Sigma$ against next week's returns $r$. Pairwise error compares each forecast with the product of the two returns, scaled by historical volatilities.}
+  \note{(0:45) The second term penalizes surprises in combinations that were supposed to be safe. The first stops us from predicting huge risks everywhere. Negative values are normal for decimal returns. All models use the same volatility estimates on a changing universe of 100 stocks. The VAE gained 0.021 over constant correlation, with a paired interval of 0.013 to 0.029. Its advantage over the same network without sampling was only 0.002 and the interval included zero.}
+\end{frame}
+
+%---------------------------------------------------------------- Room to improve
+\begin{frame}{How much room was left to improve the VAE?}
+  \sub{We tried adding more recent information}
+  We kept 75\% of the VAE correlation estimate and gave 25\% weight to correlations
+  from 60 trading days. Using the previous 60 days lowered QLIKE by \textbf{0.079} versus the VAE alone.
+  \par\medskip
+  \sub{How much more would we gain if we could see the future?}
+  \centering
+  \begin{tikzpicture}[font=\footnotesize]
+    \node at (4.2,1.7) {Earlier days};
+    \node at (7,1.7) {Scored week};
+    \node at (9.8,1.7) {Later days};
+    \node at (12.7,1.7) {Further QLIKE gain};
+    \fill[orange!22] (6.6,-.32) rectangle (7.4,1.42);
+    \foreach \y/\labeltext/\leftedge/\rightedge/\val in {1.15/Past only/2.6/6.6/Reference,0.48/Overlap/6.6/10.6/0.305,-0.19/Delayed/7.4/11.4/0.031}{
+      \node[anchor=east] at (2.45,\y) {\labeltext};
+      \draw[gray] (2.6,\y)--(11.4,\y);
+      \fill[structure!26] (\leftedge,\y-.22) rectangle (\rightedge,\y+.22);
+      \node at ({(\leftedge+\rightedge)/2},\y) {60 trading days};
+      \node at (12.7,\y) {\val};
+    }
+  \end{tikzpicture}
+  \par\medskip\raggedright
+  The overlapping window includes the shock we are trying to predict. Starting after
+  the scored week removes about \textbf{90\%} of the apparent gain. Some risk patterns persisted,
+  but hindsight exaggerated the potential improvement.
+  \foot{291 development weeks with complete windows. The delayed gain had a 95\% interval of 0.018 to 0.045. We used future observations only for this diagnostic. The portfolio used the original VAE alone.}
+  \note{(0:40) The past-only blend is feasible in principle, and its gain shows that there was room to improve. We used it as the reference to change only the timing of the daily information. Neither future window is available to an investor. This experiment cannot tell us the best achievable score. We did not tune or trade the blend.}
+\end{frame}
+
+%---------------------------------------------------------------- Portfolio
+\begin{frame}{Better QLIKE did not translate into lower portfolio risk}
+  \sub{We put the original pairwise VAE into Part B's minimum-variance portfolio}
+  We kept the same 100 stocks, long-only rule, 2\% stock cap and 25\% sector cap.
+  We changed only the covariance estimator and charged 10 basis points per dollar traded.
+  \par\medskip
+  \centering\small
+  \begin{tabular}{@{}lrr@{}}
+    \toprule
+    107 weeks, November 2018 to November 2020 & Ledoit--Wolf (52 weeks) & Pairwise VAE\\
+    \midrule
+    QLIKE $\downarrow$ & $-5.330$ & $-5.525$\\
+    Annualized volatility & 21.52\% & 21.71\%\\
+    Compound annual return & 12.31\% & 12.95\%\\
+    Sharpe ratio & 0.58 & 0.61\\
     Maximum drawdown & $-27.7\%$ & $-28.7\%$\\
     \bottomrule
   \end{tabular}
   \par\medskip\raggedright
-  \sub{Did the reconstruction help?}
-  The VAE shifted about 10\% of the portfolio on average, yet annual volatility fell by
-  only 0.07 percentage points. The 95\% interval ranged from a 0.10-point increase to a
-  0.32-point reduction.
-  \par\medskip
-  \textbf{We would keep Ledoit--Wolf.} The extra training gave us no clear reduction in portfolio risk.
-  \foot{The baseline uses 52 weeks of returns. We refit the VAE annually using prior years from 2005 and averaged three fits. We estimated the interval by resampling the same eight-week blocks for both portfolios.}
-  \note{(0:35) We gave each risk matrix to the same optimizer without return forecasts. About one dollar in ten was allocated differently on an average date, so the model did change the portfolio. But volatility barely moved and the Sharpe ratios were the same to two decimals. Over these two years we could not establish an advantage large enough to justify the extra complexity.}
+  \sub{Why we would keep Ledoit--Wolf}
+  The VAE shifted 10.6\% of capital on average and improved QLIKE by 0.195.
+  Its Sharpe ratio was slightly higher, but volatility also rose. Neither the return
+  nor the volatility difference was statistically clear.
+  \foot{We had already examined this period, so this is a follow-up. Paired 95\% intervals for VAE minus baseline were $-0.48$ to $+0.76$ percentage points for volatility and $-1.28$ to $+2.55$ points for annualized mean return.}
+  \note{(0:40) This test returns to Part B's fixed universe and its 52-week Ledoit--Wolf benchmark. The VAE uses 104 weeks of history. The interval for the QLIKE gain was 0.023 to 0.364. QLIKE measures the full matrix, while this portfolio is one constrained combination of stocks. The return interval refers to the annualized average weekly difference, not compound growth. We would keep the simpler estimator for this mandate.}
 \end{frame}
 \end{document}
