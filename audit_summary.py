@@ -43,3 +43,51 @@ def book(m,c,s):
     w=ev.allocate(s,c,m['common'],m['groups'],.0025)
     return ev.account(w,m['returns'],c)
 
+def grid(stage):
+    """Stage 3 uses isolated 4-week slices, so do not annualize their trading costs."""
+    m,c=run.load_risk()
+    logs=pd.read_csv(OUT/f'stage{stage}_training.csv')
+    with np.load(OUT/f'stage{stage}.npz') as f:
+        i=f['idx']
+        assert f['key']==m['key']
+        np.testing.assert_equal(f['dates'],m['dates'][i])
+        arrays={k:f[k] for k in f.files if '_' in k}
+    scores=ev.signals(arrays)
+    ic={k:ev.rank_ic(v,m['labels'][i]) for k,v in scores.items()}
+    weekly=pd.DataFrame(ic,index=pd.DatetimeIndex(m['dates'][i]))
+    weekly.to_csv(OUT/f'stage{stage}_ic.csv')
+    rows=[]
+    if stage==2:
+        books={k:book(m,c['LW52'],v) for k,v in scores.items()}
+        base=book(m,c['LW52'],ev.signals(run.load_alpha(m))['UpdatedML'])
+        pd.concat([b.assign(name=k,date=m['dates']) for k,b in books.items()]).to_csv(
+            OUT/'stage2_weekly.csv',index=False)
+    for k,t in scores.items():
+        name,case=k.split('_',1)
+        r=name+'_raw'
+        l=logs[(logs.name==name)&(logs.case==case)]
+        a=arrays[k]
+        row=dict(name=name,case=case,ic=ic[k].mean(),delta_ic=(ic[k]-ic[r]).mean(),
+                 median_epoch=l.epoch.median(),validation=l.val.mean())
+        if stage==2:
+            corr=[np.nanmean(ev.standardize(a[u])*ev.standardize(a[v]))
+                  for u,v in [(0,1),(0,2),(1,2)]]
+            row['seed_corr']=np.mean(corr)
+            row.update(ev.metrics(books[k],m['rf']))
+            row['vs_ml_bp']=(books[k].net-base.net).mean()*52e4
+            for col,diff in [('ic',ic[k]-ic[r]),('bp',52e4*(books[k].net-books[r].net))]:
+                row.update({col+'_'+label:value for label,value in paired(diff,0).items()})
+        else:
+            changes=(ic[k]-ic[r]).reshape(-1,4).mean(1)
+            row.update(block_wins=int((changes>0).sum()),min_delta=changes.min(),max_delta=changes.max())
+        rows.append(row)
+    tab=pd.DataFrame(rows)
+    tab.to_csv(OUT/f'stage{stage}.csv',index=False)
+    if stage==2:
+        print(tab[['name','case','ic','ic_lo','ic_hi','median_epoch','seed_corr','Turnover',
+                   'bp_gain','bp_lo','bp_hi','vs_ml_bp']].round(4).to_string(index=False))
+    else:
+        print(tab.round(4).to_string(index=False))
+    return tab
+
+
