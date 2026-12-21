@@ -43,7 +43,7 @@ def main():
     os.environ.setdefault('MPLCONFIGDIR', str(root / '.mplconfig'))
     from IPython.display import display
     namespace = {'__name__': '__main__', 'display': display}
-    notebook = json.loads((root / 'systematic_equity_strategy.ipynb').read_text())
+    notebook = json.loads((root / 'systematic_equity_strategy_alpha.ipynb').read_text())
     cells = notebook['cells']
     boundaries = [i for i, cell in enumerate(cells)
                   if cell['cell_type'] == 'code' and

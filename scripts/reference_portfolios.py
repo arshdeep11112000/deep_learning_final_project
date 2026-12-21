@@ -43,7 +43,7 @@ def main():
     from transformer_alpha import ExperimentConfig, turnover
     from gnn_alpha import backtest_forecasts
 
-    notebook = json.loads((root / 'systematic_equity_strategy.ipynb').read_text())
+    notebook = json.loads((root / 'systematic_equity_strategy_alpha.ipynb').read_text())
     sources = [''.join(c['source']) if c['cell_type'] == 'code' else None for c in notebook['cells']]
     boundary = [i for i, s in enumerate(sources) if s and 'from transformer_alpha import ExperimentConfig, run_comparison' in s]
     metrics_cell = [i for i, s in enumerate(sources) if s and 'def compute_performance_metrics' in s]

@@ -1,6 +1,12 @@
+# Do deep learning models improve a systematic equity strategy?
+
+Open the [integrated notebook](systematic_equity_strategy.ipynb) and [analysis report](REPORT.md). Run from this directory with the bundled development forecasts. See the [reproduction guide](INTEGRATION.md) and [decision log](INTEGRATION_LOG.md) for setup, controls and known limitations.
+
+**The integrated study ends October 26, 2018.** Commands below describe earlier work and may open the reserved period. They are unnecessary for the submission.
+
 # Forward-residual equity baseline
 
-The [transformer notebook](systematic_equity_strategy.ipynb) follows [IMPLEMENTATION.md](IMPLEMENTATION.md). The [forward-residual baseline notebook](systematic_equity_strategy_baseline.ipynb) uses the CLI implementation below. The transformer uses a fixed universe and adjusted closes, while the baseline uses reinvested distributions. Align the return convention and universe before attributing differences to model choice.
+The [transformer notebook](systematic_equity_strategy_alpha.ipynb) follows [IMPLEMENTATION.md](IMPLEMENTATION.md). The [forward-residual baseline notebook](systematic_equity_strategy_baseline.ipynb) uses the CLI implementation below. The transformer uses a fixed universe and adjusted closes, while the baseline uses reinvested distributions. Align the return convention and universe before attributing differences to model choice.
 
 **For alpha and portfolio work, read the [shared research changes](RESEARCH_CHANGES.md) before reusing forecasts.** The baseline now uses reinvested distributions. See the [covariance research index](research/README.md) for development results. The CLI below runs the assignment comparison window.
 

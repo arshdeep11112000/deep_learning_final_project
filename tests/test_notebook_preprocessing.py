@@ -18,7 +18,7 @@ class PreprocessingTests(unittest.TestCase):
 
     def test_batched_regressions_match_original_with_missing_values(self):
         notebook = json.loads((Path(__file__).resolve().parents[1] /
-                               'systematic_equity_strategy.ipynb').read_text())
+                               'systematic_equity_strategy_alpha.ipynb').read_text())
         rng = np.random.default_rng(8)
         dates = pd.date_range('2010-01-01', periods=75, freq='W-FRI')
         returns = pd.DataFrame(rng.normal(0, .01, (75, 4)), index=dates, columns=list('ABCD'))

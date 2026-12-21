@@ -1,7 +1,7 @@
 """Append (or refresh) the graph-model section, "Part 9", at the end of the project notebook.
 
 The section lives here as plain text so it can be re-applied to any version of
-``systematic_equity_strategy.ipynb`` without merging notebook JSON by hand:
+``systematic_equity_strategy_alpha.ipynb`` without merging notebook JSON by hand:
 
     python scripts/add_gnn_section.py            # edits the notebook in place
     python scripts/add_gnn_section.py --check    # exit 1 if the section's source is out of date
@@ -140,7 +140,7 @@ def build_cells():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--notebook', type=Path, default=ROOT / 'systematic_equity_strategy.ipynb')
+    parser.add_argument('--notebook', type=Path, default=ROOT / 'systematic_equity_strategy_alpha.ipynb')
     parser.add_argument('--check', action='store_true')
     parser.add_argument('--remove', action='store_true')
     args = parser.parse_args()
