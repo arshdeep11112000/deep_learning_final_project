@@ -32,7 +32,7 @@ def total_prices(close, distributions):
     return close * (1 + distributions / close).cumprod()
 
 
-def read_inputs(data):
+def daily_factor_panel(data):
     with (data / 'FamaFrench_5_Factors_daily_returns.csv').open() as f:
         fields = next(f).strip().split(',')
         rows = [line.strip().split(',') for line in
@@ -40,7 +40,11 @@ def read_inputs(data):
                 if line[:8] >= '20000101']
     daily = pd.DataFrame(rows, columns=fields)
     daily.index = pd.to_datetime(daily.pop('Date'), format='%Y%m%d')
-    daily = daily.astype(float) / 100
+    return daily.astype(float) / 100
+
+
+def read_inputs(data):
+    daily = daily_factor_panel(data)
     raw = pd.read_parquet(
         data / 'sp500_prices_with_metadata.parquet',
         columns=['date','ticker','adj_close','close_unadj','volume','dividends'],
