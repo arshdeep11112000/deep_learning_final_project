@@ -1,0 +1,29 @@
+{
+  "digest": "0ec76cb1019f05f637dc4893e528e4ecae433db8982aecb6c319b14ca194ee03",
+  "linear": {
+    "model": "linear",
+    "steps": 512,
+    "strength": 0.5,
+    "loss_delta": -0.007045838637390808
+  },
+  "mlp": {
+    "model": "mlp",
+    "steps": 32,
+    "strength": 0.5,
+    "loss_delta": -0.004137659458040087
+  },
+  "mixture": {
+    "model": "mixture",
+    "steps": 32,
+    "strength": 0.5,
+    "loss_delta": -0.006658746297515855
+  },
+  "diffusion": {
+    "model": "diffusion",
+    "steps": 32,
+    "strength": 0.5,
+    "loss_delta": -0.006956874223028237
+  },
+  "primary": "diffusion",
+  "control": "linear"
+}
