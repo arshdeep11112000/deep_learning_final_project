@@ -22,6 +22,12 @@ import re
 import sys
 
 
+def read_forecasts(source):
+    """Preserve the exact floats handed to the optimizer on replay."""
+    import pandas as pd
+    return pd.read_csv(source, parse_dates=['decision_date'], float_precision='round_trip')
+
+
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--smoke', action='store_true', help='Five evaluation weeks and two training epochs')
@@ -98,10 +104,10 @@ def main():
                                'universe': list(namespace['universe'])}, sort_keys=True)
         cached = out / 'base_forecasts.csv'
         if args.transformer_forecasts is not None:
-            base = pd.read_csv(args.transformer_forecasts, parse_dates=['decision_date'])
+            base = read_forecasts(args.transformer_forecasts)
             base_log, base_source = pd.DataFrame(), f'external file {args.transformer_forecasts}'
         elif cached.exists() and (out / 'base_config.json').read_text() == base_key:
-            base = pd.read_csv(cached, parse_dates=['decision_date'])
+            base = read_forecasts(cached)
             base_log = pd.read_csv(out / 'base_training_log.csv')
             base_source = 'reused from an earlier run with this exact configuration'
             print(f'Reusing {cached}', flush=True)

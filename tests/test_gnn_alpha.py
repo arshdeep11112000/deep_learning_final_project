@@ -296,7 +296,9 @@ class TrainingAndEvaluationTests(unittest.TestCase):
         self.assertTrue(np.allclose(np.diag(correlation), 1.))
         self.assertTrue((forecast_dispersion(combined) > 0).all())
         # Forecast tables are exchanged as CSV files; a round trip must not change the portfolios.
-        reloaded = pd.read_csv(io.StringIO(combined.to_csv(index=False)), parse_dates=['decision_date'])
+        from scripts.run_gnn import read_forecasts
+        reloaded = read_forecasts(io.StringIO(combined.to_csv(index=False)))
+        np.testing.assert_array_equal(reloaded.predicted_alpha, combined.predicted_alpha)
         again = backtest_forecasts(reloaded, target, returns, factors, sectors, config)
         for name, frame in results.items():
             np.testing.assert_allclose(again[name]['return'], frame['return'], rtol=0, atol=1e-12)

@@ -8,3 +8,10 @@
 - Development window ends October 26, 2018. Assignment comparison, if authorized, runs from November 9, 2018 to November 20, 2020. No optimization against the final window. Keep outputs and input-keyed intermediate caches separate.
 - Primary alpha test is the equal-weight standardized combination of the updated ML baseline, cross-sectional, temporal and hybrid Transformers and sector-plus-correlation GAT versus updated ML, using 52-week Ledoit–Wolf. Primary risk tests replace only that covariance under ML with a matrix VAE or log diffusion. Also test both risk replacements with combined alpha. Evaluate annualized net arithmetic differences with paired calendar blocks and Holm across these five contrasts. Other contrasts are descriptive.
 - Run the original attention and graph controls including sector-only, correlation-only, random graph, no neighbors, GCN and MLP. Preserve separate traditional baselines to distinguish model changes from a refit or target change. Use common 2%/25% caps, maximum Sharpe, 10 bp per dollar traded and the baseline's fixed 25 bp weekly tilt per cross-sectional standard deviation. Report a smaller tilt sensitivity. Holdout is reserved pending review.
+
+## Development checkpoint 1 · 00:34 local
+
+- User confirmed development only. Leave all final dates closed. No earlier alpha returns or saved diagnostic notebook benchmarks enter this study.
+- Built 104 aligned weeks. Checked lagged FF5 targets independently against direct least squares. Trained 36 annual neural risk fits in about three minutes. QLIKE −6.268 for Sector vs −6.220 for diffusion and −6.184 for VAE. The small diffusion gain over Direct changes direction relative to prior research on a different universe. Keep all specifications frozen.
+- Five integration tests passed. An inherited CSV replay test exposed a precision change affecting the legacy optimizer. Added round-trip parsing and exact prediction checks. All 22 graph tests now pass. Integrated data use binary arrays.
+- Parallel CPU jobs cache each refit. By 00:33, UpdatedML had finished 19 of 104 weeks, the first temporal seed and several graph controls were complete.
