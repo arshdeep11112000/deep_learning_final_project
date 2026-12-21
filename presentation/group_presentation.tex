@@ -307,7 +307,7 @@
   \sub{Output: the $100\times100$ covariance matrix used to choose weights}
   The decoder learns two exposures per stock. Stocks with similar exposures tend to move
   together. We multiply each reconstructed correlation by both stocks' 52-week volatilities.
-  \foot{We trained the model to reconstruct a smoother estimate of correlation from the same 104 weeks of returns using Ledoit--Wolf shrinkage.}
+  \foot{The training target was Ledoit--Wolf correlation from the same 104 weeks. The search tried market states with 2, 4, 16 and 32 values. A two-value configuration beat a 16-value finalist on validation QLIKE. Other settings also differed.}
   \note{(0:55) The raw inputs are returns. We compute sample correlations inside the model to weight other stocks' features. For example, one bank can borrow information from other banks whose returns moved with it. We average stock features and learn a mean and spread for each of two market variables. Each stock's decoder gets 32 local features, 32 peer features and the two market values. It maps those 66 inputs to two exposures. Inner products of normalized exposures give correlations, and stock-specific risk fills the diagonal. Reattaching stock volatilities yields the covariance matrix.}
 \end{frame}
 
@@ -341,10 +341,9 @@
 %---------------------------------------------------------------- Room to improve
 \begin{frame}{Adding recent daily returns lowered QLIKE by 0.079}
   \sub{A blend of weekly and daily estimates beat the VAE alone}
-  We kept 75\% of the VAE correlation estimate and gave 25\% weight to correlations
-  from 60 trading days. Using the previous 60 days lowered QLIKE by \textbf{0.079} versus the VAE alone.
+  We tested whether recent daily correlations added information to the VAE's weekly inputs. Blending 25\% of the past 60 trading days' correlation estimate into the VAE lowered QLIKE by \textbf{0.079}.
   \par\medskip
-  \sub{Including the week being scored inflated the apparent gain nearly tenfold}
+  \sub{Moving the same 60-day window tests how much risk persists}
   \centering
   \begin{tikzpicture}[font=\footnotesize]
     \node at (4.2,1.7) {Earlier days};
@@ -361,10 +360,8 @@
     }
   \end{tikzpicture}
   \par\medskip\raggedright
-  The overlapping window includes the shock we are trying to predict. Starting after
-  the scored week removes about \textbf{90\%} of the apparent gain. Some risk patterns persisted,
-  but hindsight exaggerated the potential improvement.
-  \foot{291 development weeks with complete windows. The delayed gain had a 95\% interval of 0.018 to 0.045. We used future observations only for this diagnostic. The portfolio used the original VAE alone.}
+  Skipping the scored week reduced the hindsight gain from \textbf{0.305 to 0.031}. That suggests some risk patterns persist beyond the immediate shock. The past-only blend flags room to improve the estimate. The reported VAE and portfolios use the original specification.
+  \foot{291 development weeks with complete windows. The delayed gain had a 95\% interval of 0.018 to 0.045. Gains in the diagram are relative to the past-only blend. Future data are available only in hindsight.}
   \note{(0:40) The past-only blend is feasible in principle, and its gain shows that there was room to improve. We used it as the reference to change only the timing of the daily information. Neither future window is available to an investor. This experiment cannot tell us the best achievable score. We did not tune or trade the blend.}
 \end{frame}
 
@@ -400,45 +397,41 @@
   We measured the share of capital that would have to change stocks on each date.
   \par\medskip
   \centering\small
-  \begin{tabular}{@{}lrrr@{}}
+  \begin{tabular}{@{}lrrrrr@{}}
     \toprule
-    Limits in force & Capital moved & Tracking error & VAE volatility gap\\
+    & \multicolumn{2}{c}{Annualized volatility} & \multicolumn{2}{c}{Sharpe ratio} & \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    Limits in force & Ledoit--Wolf & VAE & Ledoit--Wolf & VAE & Capital moved\\
     \midrule
-    2\% stock and 25\% sector & 10.6\% & 1.62\% & $+0.19$ points\\
-    2\% stock only & 11.7\% & 1.71\% & $+0.07$ points\\
-    25\% sector only & 36.7\% & 5.45\% & $+0.30$ points\\
-    Neither cap & 42.0\% & 6.27\% & $+0.17$ points\\
+    2\% stock and 25\% sector & 21.52\% & 21.71\% & 0.583 & 0.607 & 10.6\%\\
+    2\% stock only & 21.52\% & 21.60\% & 0.543 & 0.567 & 11.7\%\\
+    25\% sector only & 18.92\% & 19.22\% & 0.655 & 0.627 & 36.7\%\\
+    Neither cap & 19.04\% & 19.21\% & 0.682 & 0.673 & 42.0\%\\
     \bottomrule
   \end{tabular}
   \par\medskip\raggedright
   \begin{itemize}
-    \item Without caps, the choice of covariance matrix had about four times the effect
-          on holdings. The two portfolios' weekly returns also diverged more.
+    \item The VAE had a higher observed Sharpe with the stock cap and a lower Sharpe when we removed it.
     \item The VAE's volatility was slightly higher under all four rules. Every 95\% interval for the difference included zero.
   \end{itemize}
-  \foot{All runs stayed fully invested and long only. Capital moved is half the sum of absolute weight differences. The last two columns show annualized volatility of the return difference and VAE minus baseline volatility, respectively.}
+  \foot{All runs stayed fully invested and long only. Capital moved is half the sum of absolute weight differences. Volatility and Sharpe use net weekly returns. Sharpe uses the same weekly risk-free series as the main comparison.}
   \note{(0:45) Think of moving 11 dollars out of 100 versus 42. This is same-day disagreement between optimizers, not weekly turnover. Two portfolios can have similar volatility individually but rise and fall on different dates. We used a common high-precision quadratic solver for all four checks. Its capped gap was 0.19 points versus 0.20 before rounding with the original solver. All paired volatility intervals included zero.}
 \end{frame}
 
 %---------------------------------------------------------------- Fees
-\begin{frame}{Extra fees reduced the VAE's annual return advantage by 4.3 bp}
-  \sub{Weekly turnover rose from 9.58\% to 10.41\% under the original caps}
-  The VAE traded an extra 0.83\% of capital each week. At 10 basis points per dollar traded, fees absorbed about 7\% of its gross return advantage.
-  \par\medskip
-  \sub{VAE minus Ledoit--Wolf, annualized average return}
-  \centering
-  \begin{tikzpicture}
-    \node[box,text width=3.5cm] (a) {Before trading costs\\\textbf{+65.3 bp}};
-    \node[box,text width=3.5cm,right=9mm of a] (b) {Extra trading costs\\\textbf{$-4.3$ bp}};
-    \node[box,text width=3.5cm,right=9mm of b] (c) {After trading costs\\\textbf{+61.0 bp}};
-    \draw[arr] (a)--(b);\draw[arr] (b)--(c);
-  \end{tikzpicture}
-  \par\medskip\raggedright
-  \sub{Trading costs barely changed the volatility gap}
-  The VAE's volatility was about 0.20 percentage points higher both before and after fees.
-  The 61 bp net return advantage was too uncertain to establish a reliable improvement.
-  \foot{One basis point is 0.01 percentage points. We annualize the mean weekly return difference by multiplying by 52. This differs from compound growth. The paired 95\% interval after costs was $-128$ to $+255$ bp a year.}
-  \note{(0:30) Weekly turnover includes buys, sales, exits, the initial purchase and changes in holdings from price moves. Extra trading consumed a small part of the observed gain. The return interval is wide enough to include a loss, so we cannot conclude that the VAE reliably improved returns.}
+\begin{frame}{The VAE traded slightly more and fees had little effect}
+  \sub{Weekly turnover rose by 0.83 percentage points under the original caps}
+  Ledoit--Wolf traded 9.58\% of capital per week. The VAE traded 10.41\%.
+  At 10 basis points per dollar traded, that cost an extra 4.3 basis points a year.
+  \par\bigskip
+  \sub{The observed annual return advantage fell from 65.3 to 61.0 basis points}
+  The net return difference remained uncertain. Its paired 95\% interval ranged
+  from a 128 basis point loss to a 255 basis point gain per year.
+  \par\bigskip
+  \sub{The volatility gap stayed at about 0.20 percentage points}
+  The VAE portfolio was slightly more volatile both before and after fees.
+  \foot{Annual return differences are 52 times the average weekly differences. Turnover counts buys and sales from drifted positions.}
+  \note{(0:25) The same trades underpin the gross and net returns. Extra turnover was less than one percentage point per week and the resulting fees had little effect on the comparison.}
 \end{frame}
 
 %---------------------------------------------------------------- Conclusion

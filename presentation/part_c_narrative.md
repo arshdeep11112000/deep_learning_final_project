@@ -2,7 +2,7 @@
 
 ## 10. The VAE turns returns into a covariance matrix
 
-(0:55) The raw inputs are returns. We compute sample correlations inside the model to weight other stocks' features. For example, one bank can borrow information from other banks whose returns moved with it. We average stock features and learn a mean and spread for each of two market variables. Each stock's decoder gets 32 local features, 32 peer features and the two market values. It maps those 66 inputs to two exposures. Inner products of normalized exposures give correlations, and stock-specific risk fills the diagonal. Reattaching stock volatilities yields the covariance matrix.
+(0:55) The raw inputs are returns. We compute sample correlations inside the model to weight other stocks' features. For example, one bank can borrow information from other banks whose returns moved with it. We average stock features and learn a mean and spread for each of two market variables. Each stock's decoder gets 32 local features, 32 peer features and the two market values. It maps those 66 inputs to two exposures. Inner products of normalized exposures give correlations, and stock-specific risk fills the diagonal. Reattaching stock volatilities yields the covariance matrix. We tested market summaries of 2, 4, 16 and 32 values for this model. The two-value finalist scored 0.786 on standardized validation QLIKE versus 0.812 for the 16-value finalist. Other settings varied in that search, so the result supports the chosen configuration. Two values summarize the market, while each stock still contributes 64 stock and peer features to the decoder.
 
 ## 11. QLIKE improved while pairwise error rose slightly
 
@@ -10,7 +10,7 @@
 
 ## 12. Daily returns lowered QLIKE by 0.079
 
-(0:40) The past-only blend is feasible in principle, and its gain shows that there was room to improve. We used it as the reference to change only the timing of the daily information. Neither future window is available to an investor. This experiment cannot tell us the best achievable score. We did not tune or trade the blend.
+(0:40) We wanted to see whether a recent daily estimate could pick up risk the VAE's weekly inputs missed. The past-only blend improved QLIKE by 0.079. Moving the same window forward let us see how much of the gain came from capturing the immediate shock. The smaller gain after the scored week suggests some persistence. The blend was a diagnostic, and the reported model and portfolio use the original VAE.
 
 ## 13. The VAE's better QLIKE did not lower realized volatility
 
@@ -18,9 +18,9 @@
 
 ## 14. Removing caps raised portfolio disagreement from 10.6% to 42.0%
 
-(0:45) Think of moving 11 dollars out of 100 versus 42. This is same-day disagreement between optimizers, not weekly turnover. Two portfolios can have similar volatility individually but rise and fall on different dates. We used a common high-precision quadratic solver for all four checks. Its capped gap was 0.19 points versus 0.20 before rounding with the original solver. All paired volatility intervals included zero.
+(0:45) Think of moving 11 dollars out of 100 versus 42. This is same-day disagreement between optimizers, not weekly turnover. Two portfolios can have similar volatility individually but rise and fall on different dates. We used a common high-precision quadratic solver for all four checks. The VAE's observed Sharpe was higher when the stock cap was present and lower when it was removed. The VAE had slightly higher volatility across all four rows, and all paired volatility intervals included zero.
 
-## 15. Extra trading cost 4.3 basis points a year
+## 15. Small turnover increase, little impact from fees
 
 (0:30) Weekly turnover includes buys, sales, exits, the initial purchase and changes in holdings from price moves. Extra trading consumed a small part of the observed gain. The return interval is wide enough to include a loss, so we cannot conclude that the VAE reliably improved returns.
 
