@@ -282,7 +282,7 @@
 
 %---------------------------------------------------------------- Historical alpha
 \begin{frame}{Lower trading costs explain 79\% of Hybrid's historical gain}
-  \sub{Development study over 616 weeks, January 2007 to October 2018}
+  \sub{Would a simpler model catch up if it traded less often?}
   \centering
   \begin{tikzpicture}
     \begin{axis}[ybar,width=.98\textwidth,height=4.3cm,bar width=13pt,
@@ -299,153 +299,189 @@
   \par\raggedright\small
   \begin{itemize}
     \item Hybrid gained 171 bp a year (95\% interval 10 to 327). It beat ML by 36 bp before costs and saved 135 bp in trading fees.
-    \item Smoothing the ML forecasts to match Hybrid's past turnover erased the apparent advantage. Hybrid trailed by 32 bp a year (95\% interval $-200$ to $+131$).
+    \item We averaged new and past ML forecasts to match Hybrid's past turnover. Hybrid trailed by 32 bp a year (95\% interval $-200$ to $+131$).
   \end{itemize}
-  \foot{This retrospective comparison used long-only maximum-Sharpe portfolios and 52-week Ledoit--Wolf. We selected Hybrid after earlier analysis. Intervals use paired 12-week blocks. The first and last years are partial.}
+  \foot{Development study over 616 weeks, January 2007 to October 2018. Both models used long-only maximum-Sharpe portfolios with 52-week Ledoit--Wolf. We selected Hybrid after earlier analysis. Intervals use paired 12-week blocks.}
   \note{(0:35) Here we change the period and portfolio rule. We use a fixed 100-stock universe and a 25 bp tilt per standardized score. Every 13 weeks, we chose the smoothing rate using past turnover alone. A fixed 50 percent smoother also narrowed the gain to 27 bp, with an interval from minus 127 to plus 175. The two largest gains were in 2008 and 2013.}
 \end{frame}
 
 %---------------------------------------------------------------- Part C
-\begin{frame}{Can a better covariance forecast reduce portfolio risk?}
-  \sub{Start with the minimum-variance portfolio from Part B}
-  With no return forecast, the optimizer earned a Sharpe ratio of 0.58. We keep the
-  trading rules fixed and change only the covariance estimate $\widehat\Sigma_t$.
+\begin{frame}{Can a better risk forecast improve the portfolio?}
+  \sub{Part C starts with the no-forecast portfolio from Part B}
+  With no alpha signal, the optimizer chooses weights $w$ to minimize forecast variance
+  $w^\top\widehat\Sigma w$. The covariance matrix $\widehat\Sigma$ tells it which stocks can offset one another's risk.
+  \par\medskip
+  \sub{Why the optimizer can mistake noise for diversification}
+  \begin{itemize}
+    \item For 100 stocks we need 100 variances and 4,950 covariances. With 52 weekly returns the sample matrix has rank at most 51.
+    \item Some combinations then appear riskless in the sample. Ledoit--Wolf shrinks the matrix toward equal variances and zero correlations to stabilize the estimate.
+  \end{itemize}
+  \medskip
+  \sub{What would count as an improvement?}
+  \centering
+  \begin{tikzpicture}
+    \node[box,text width=3.5cm] (a) {Does the network learn a better risk forecast?};
+    \node[box,text width=3.5cm,right=8mm of a] (b) {Does the optimizer change its holdings?};
+    \node[box,text width=3.5cm,right=8mm of b] (c) {Does realized risk fall after trading costs?};
+    \draw[arr] (a)--(b);\draw[arr] (b)--(c);
+  \end{tikzpicture}
+  \note{(0:35) The minimum-variance portfolio had a Sharpe of 0.58. That gives us a clean way to ask whether better risk estimates help. The rank argument concerns unrestricted combinations. The actual portfolio cannot short stocks or put more than two percent in one name.}
+\end{frame}
+
+%---------------------------------------------------------------- VAE
+\begin{frame}{Does the VAE gain anything from sampling?}
+  \sub{A variational autoencoder (VAE) compresses the correlation matrix}
+  \centering
+  \begin{tikzpicture}
+    \node[box,text width=3.6cm] (a) {Use 104 weekly returns to find the four strongest patterns of co-movement};
+    \node[box,text width=3.6cm,right=7mm of a] (b) {Estimate each stock's loadings and their uncertainty};
+    \node[box,text width=3.6cm,right=7mm of b] (c) {Sample loadings and combine shared risk with stock-specific risk};
+    \draw[arr] (a)--(b);\draw[arr] (b)--(c);
+  \end{tikzpicture}
+  \par\medskip\raggedright
+  \sub{Why sample the exposures?}
+  We want the reconstruction to tolerate small estimation errors. A loading measures a stock's exposure to one pattern. During training the VAE draws loadings and tries to reproduce a smoother 104-week Ledoit--Wolf
+  correlation matrix. At prediction time it uses the learned means.
+  \par\medskip
+  \sub{Two controls separate compression from sampling}
+  \begin{itemize}
+    \item Principal component analysis (PCA) keeps the same four patterns without a network.
+    \item The deterministic autoencoder (AE) learns the same reconstruction without sampling or the penalty on the latent distribution.
+  \end{itemize}
+  \foot{We restore 52-week stock volatilities to convert correlations back to covariances. The decoder adds positive stock-specific variances so the optimizer receives a positive-definite matrix.}
+  \note{(0:45) The encoder rescales signed PCA loadings and learns a spread shared across stocks within each component. It minimizes squared reconstruction error plus a KL penalty with weight 0.00001 toward a standard normal. The decoder rescales each column, forms the loading matrix times its transpose, adds diagonal variance and normalizes. The AE comparison tests sampling and regularization jointly.}
+\end{frame}
+
+%---------------------------------------------------------------- Scoring
+\begin{frame}{How can we score a covariance matrix we never observe?}
+  \sub{Each week gives us only one return per stock}
+  Pairwise error compares each forecast covariance with the product of the two stocks' next returns. We scale by historical volatility and average squared errors. This gives every pair equal weight, even when one combination drives portfolio risk.
+  \par\medskip
+  \sub{QLIKE measures how well the whole matrix explains the next return}
   \[
-    \min_w\ w^\top\widehat\Sigma_t w
-    \qquad
-    \sum_i w_i=1,\quad 0\le w_i\le 2\%,\quad
-    \sum_{i\in s}w_i\le 25\%\ \text{for each sector }s
+    \underbrace{\vphantom{\widehat\Sigma^{-1}} \mathrm{QLIKE}}_{\text{lower is better}}
+    =\frac{1}{100}\left(
+    \underbrace{\log\det\widehat\Sigma}_{\text{penalty for broad forecasts}}
+    +\underbrace{r^\top\widehat\Sigma^{-1}r}_{\text{size of the surprise}}\right)
   \]
-  \sub{Why shrinkage matters}
-  \begin{itemize}
-    \item For 100 stocks, we need 5,050 distinct variances and covariances.
-          With 52 weekly observations, the sample covariance has rank at most 51.
-    \item Ledoit--Wolf stabilizes the estimate by shrinking it toward a scaled identity matrix.
-          Can a neural network retain more useful information about which stocks move together?
-  \end{itemize}
+  A large move in a supposedly safe combination is especially costly. The first term
+  keeps a model from improving its score just by predicting more risk everywhere.
   \par\medskip
-  \sub{Two tests}
-  Score next week's risk forecasts, then measure realized portfolio volatility.
-  \foot{We use the same 107 weeks as Part B, from November 9, 2018 to November 20, 2020. Risk estimates use data through the week before execution.}
-  \note{(0:35) The optimizer can mistake noise for diversification. A better matrix can still have little effect if the constraints force similar holdings. Our first test is independent of the optimizer.}
+  \sub{Calibration asks whether we forecast enough risk}
+  Divide the surprise term by 100, average over weeks and take the square root.
+  A value of 1 means realized and forecast risk agree on average. Above 1 means we underestimated risk.
+  \foot{QLIKE is Gaussian quasi-likelihood loss. We compare scores on the same weeks. The return vector $r$ contains next week's total stock returns in decimal units.}
+  \note{(0:50) One realized outer product has rank one. It is a noisy proxy for the second moment, with weekly means treated as negligible. We use forecast covariance to standardize returns jointly, so an unexpected spread move matters even when the two stocks individually look ordinary. Negative scores are normal with decimal returns. A difference of 0.3 is a loss difference, not a 30 percent improvement.}
 \end{frame}
 
-%---------------------------------------------------------------- Methods
-\begin{frame}{Two neural models learn to denoise historical correlations}
-  \sub{Variational autoencoder (VAE)}
-  \centering
-  \begin{tikzpicture}
-    \node[box,text width=3.4cm] (a) {Top four principal\\components};
-    \node[box,text width=3.7cm,right=9mm of a] (b) {Learn a distribution over stock loadings};
-    \node[box,text width=4cm,right=9mm of b] (c) {Reconstruct correlations to match 104-week Ledoit--Wolf};
-    \draw[arr] (a)--(b);\draw[arr] (b)--(c);
-  \end{tikzpicture}
-  \par\smallskip\raggedright\small
-  The deterministic autoencoder (AE) skips latent sampling and the KL penalty.
+%---------------------------------------------------------------- Oracles
+\begin{frame}{How much room is there to improve the risk forecast?}
+  \sub{A hindsight experiment on 291 development weeks}
+  We let 60 future trading days replace the recent data in a factor model. This update carries 25\% of the weight in its correlation forecast. How much would QLIKE fall?
   \par\medskip
-  \sub{Conditional diffusion}
   \centering
-  \begin{tikzpicture}
-    \node[box,text width=3.4cm] (a) {Sample correlation in matrix logarithm form};
-    \node[box,text width=3.7cm,right=9mm of a] (b) {Learn to remove noise from a correction to the sample};
-    \node[box,text width=4cm,right=9mm of b] (c) {Apply the correction to match the sector model's correlations};
-    \draw[arr] (a)--(b);\draw[arr] (b)--(c);
+  \begin{tikzpicture}[font=\footnotesize]
+    \node[anchor=east] at (2.9,1.55) {Data window};
+    \node at (4.5,1.55) {Past};
+    \node at (7,1.55) {Scored week};
+    \node at (10.2,1.55) {Later weeks};
+    \node at (13.1,1.55) {QLIKE gain};
+    \fill[orange!18] (6,-.38) rectangle (8,1.27);
+    \foreach \y/\name/\leftedge/\rightedge/\val in {0.92/Overlap/6/10.1/0.1673,0/Delayed/8/12.1/0.0166}{
+      \node[anchor=east] at (2.9,\y) {\name};
+      \draw[gray] (3.15,\y)--(12.1,\y);
+      \fill[structure!32] (\leftedge,\y-.24) rectangle (\rightedge,\y+.24);
+      \node at ({(\leftedge+\rightedge)/2},\y) {60 trading days};
+      \node at (13.1,\y) {\val};
+    }
+    \draw[dashed] (6,-.38)--(6,1.28);
+    \draw[dashed] (8,-.38)--(8,1.28);
   \end{tikzpicture}
-  \par\smallskip\raggedright
-  Direct predicts the correction once. Diffusion averages four draws of eight steps each.
-  \par\medskip
-  \sub{Same inputs and evaluation}
-  Each network uses 104 weeks of returns. We restore 52-week stock volatilities, average three fits and check that every covariance matrix is positive definite.
-  \foot{Annual refits use prior years of data going back to 2005. The sector model combines weekly and daily five-factor estimates, shrinks stock betas toward sector averages and allows correlated residuals.}
-  \note{(0:55) We take the leading four principal components of the sample correlation. Both training targets are historical estimates. We score on future returns. The VAE adds a KL penalty to reconstruction loss and uses the posterior mean at inference. Diffusion corrects a matrix in log space so exponentiation gives a positive definite matrix. Each control shares the corresponding target.}
-\end{frame}
-
-%---------------------------------------------------------------- Forecast scores
-\begin{frame}{The sector model has the lowest covariance loss (QLIKE)}
-  \sub{Next-week forecasts across 100 stocks, before portfolio construction}
-  \centering\small
-  \begin{tabular}{@{}lrrr@{}}
-    \toprule
-    Covariance estimate & QLIKE $\downarrow$ & Pairwise MSE $\downarrow$ & Standardized risk (ideal 1) \\
-    \midrule
-    Ledoit--Wolf (52 weeks) & $-5.330$ & 11.170 & 1.391 \\
-    Zero correlation & $-4.779$ & 11.555 & 1.263 \\
-    Constant correlation & $-5.534$ & 11.151 & 1.105 \\
-    Sector model & $\mathbf{-5.749}$ & 11.146 & 1.045 \\
-    \midrule
-    Deterministic AE & $-5.667$ & 11.117 & 1.128 \\
-    VAE & $-5.664$ & \textbf{11.113} & 1.130 \\
-    Direct network & $-5.695$ & 11.288 & 0.977 \\
-    Diffusion & $-5.690$ & 11.289 & \textbf{0.980} \\
-    \bottomrule
-  \end{tabular}
   \par\medskip\raggedright
   \begin{itemize}
-    \item Compared with 52-week Ledoit--Wolf, QLIKE falls by 0.334 for the VAE and 0.361 for diffusion.
-    \item Against their deterministic controls, QLIKE rises by 0.003 for the VAE (95\% interval $-0.001$ to $0.010$) and 0.004 for diffusion ($0.001$ to $0.008$).
+    \item The overlapping window includes the very shock we score. It exaggerates how much a forecaster could have known.
+    \item Starting after the scored week removes about 90\% of the gain. The remaining gain of 0.0166 (95\% interval 0.0098 to 0.0236) suggests some risk patterns persist.
   \end{itemize}
-  \foot{QLIKE scores the whole matrix per stock. Pairwise MSE measures squared errors in standardized cross-products. Standardized risk measures the size of returns after adjusting for forecast covariance. Values above 1 indicate underestimated risk.}
-  \note{(0:45) The VAE has the lowest pairwise error but its advantage over the AE is uncertain. Diffusion is well calibrated on average yet captures only half the realized volatility in the dominant common direction. Intervals use paired eight-week blocks.}
+  \foot{Both windows replace the historical 60-day update for diagnosis only. Neither gives a tradable forecast or a bound on achievable accuracy. The timeline is schematic.}
+  \note{(0:40) This is a deliberately unfair advantage for the conventional model. The delayed diagnostic still sees the future. Its smaller advantage may miss useful short-lived information. We kept both windows outside training and trading.}
 \end{frame}
-
-%---------------------------------------------------------------- Net results
-\begin{frame}{Neither neural model reliably reduced volatility versus Ledoit--Wolf}
-  \sub{Net portfolio results over 107 weeks, November 2018 to November 2020}
-  \centering\small
-  \begin{tabular}{@{}lrrrrr@{}}
-    \toprule
-    Covariance estimate & Volatility & CAGR & Sharpe & Max drawdown & Turnover \\
-    \midrule
-    Ledoit--Wolf (52 weeks) & 21.52\% & 12.31\% & 0.58 & $-$27.7\% & 9.6\% \\
-    Zero correlation & 23.78\% & 13.29\% & 0.59 & $-$31.1\% & 4.7\% \\
-    Constant correlation & 22.48\% & 12.65\% & 0.58 & $-$29.7\% & 7.0\% \\
-    Sector model & 21.80\% & 12.00\% & 0.57 & $-$29.3\% & 8.1\% \\
-    \midrule
-    Deterministic AE & 21.45\% & 12.19\% & 0.58 & $-$28.7\% & 8.5\% \\
-    VAE & 21.45\% & 12.20\% & 0.58 & $-$28.7\% & 8.5\% \\
-    Direct network & 21.55\% & 12.90\% & 0.61 & $-$28.5\% & 8.1\% \\
-    Diffusion & 21.55\% & 12.82\% & 0.60 & $-$28.5\% & 9.9\% \\
-    \bottomrule
-  \end{tabular}
-  \par\medskip\raggedright
-  \sub{Annualized volatility reduction versus 52-week Ledoit--Wolf}
+%---------------------------------------------------------------- Allocation
+\begin{frame}{When does better risk information change what we hold?}
+  \sub{A better forecast can leave the portfolio unchanged}
+  Adjusting the overall variance level lowered development QLIKE by 0.023.
+  Yet multiplying every variance and covariance by the same positive number leaves the
+  minimum-variance weights unchanged.
+  \[
+    \arg\min_w w^\top(c\widehat\Sigma)w =
+    \arg\min_w w^\top\widehat\Sigma w \qquad (c>0)
+  \]
+  \sub{We also varied how much freedom the optimizer had}
   \begin{itemize}
-    \item VAE portfolio, $+0.07$ percentage points (95\% interval $-0.10$ to $+0.32$).
-    \item Diffusion portfolio, $-0.04$ points (95\% interval $-0.31$ to $+0.36$).
-    \item The VAE beat the sector model by 0.35 points. The deterministic AE matched that gain.
+    \item \textbf{Hedging.} For each stock, allow positions in all other stocks to offset its risk.
+    \item \textbf{Minimum variance.} Invest one dollar with unrestricted shorting, then limit total absolute positions to \$1.50, then prohibit shorting.
   \end{itemize}
-  \foot{We charged 10 basis points per dollar traded, including the first purchase. Turnover is weekly. The 95\% intervals use 4,000 paired eight-week block bootstrap samples. The sector comparison is secondary.}
-  \note{(0:50) The VAE versus Sector interval runs from 0.014 to 0.611 points. Neither neural model reliably beat its own deterministic control. Diffusion raised weekly turnover from 8.1 to 9.9 percent versus Direct, costing about nine basis points per year. All paired return intervals include zero.}
+  \medskip
+  The delayed future information was worth about \textbf{22 basis points a year} in the
+  individual hedges and \textbf{2 basis points} in the long-only portfolio.
+  \foot{These are separate hypothetical exercises. We value a reduction in mean squared gross returns at 2.5 times its annualized size, before fees. The exposures differ across exercises. These figures measure modeled risk savings.}
+  \note{(0:40) The scale example uses a ridge forecast of overall risk on 2013 through October 2018. It is separate from the oracle test. A hedge can exploit pairwise differences by going short. A long-only fund remains exposed to the common market move. Different exposures prevent interpreting the difference as a pure cost of the shorting constraint. No investor earned the hindsight gains.}
 \end{frame}
 
-%---------------------------------------------------------------- Historical covariance
-\begin{frame}{Earlier data also show little benefit from stochastic denoising}
+%---------------------------------------------------------------- Historical evidence
+\begin{frame}{What did the VAE add when we traded on return forecasts?}
   \sub{Development study over 304 weeks, January 2013 to October 2018}
-  We used a changing universe of 100 stocks and the same return forecasts for every risk model.
-  A long-only maximum-Sharpe optimizer chose the weights each week.
+  Each week we held the return forecasts fixed and changed the risk model.
+  The optimizer maximized expected excess return per unit of risk, so a better matrix
+  could change which stocks looked attractive after accounting for diversification.
+  \par\medskip
+  \centering\small
+  \begin{tabular}{@{}lrr@{}}
+    \toprule
+    VAE compared with & QLIKE gain & Annual net gain in bp (95\% interval)\\
+    \midrule
+    Four-component PCA & $+0.04465$ & $+1.95\quad[-10.07,\,+13.35]$ \\
+    Deterministic AE & $+0.00020$ & $+0.25\quad[-0.50,\,+0.99]$ \\
+    Sector model & $-0.04584$ & $+14.24\quad[-65.65,\,+94.61]$ \\
+    \bottomrule
+  \end{tabular}
+  \par\medskip\raggedright
+  \begin{itemize}
+    \item The VAE beat PCA on QLIKE in all six years, but lost to the sector model in all six.
+          The sector model uses both daily and weekly data and allows stocks to share residual risk.
+    \item The AE captured almost all of the improvement over PCA. Adding sampling
+          changed estimated net performance by just a quarter of a basis point per year.
+  \end{itemize}
+  \foot{Positive gains favor the VAE. We used a changing universe of 100 stocks, 2\% stock and 25\% sector caps, and 10 bp per dollar traded. Intervals resample the same 12-week blocks for both models to preserve shared market shocks.}
+  \note{(0:45) The training target is shrinkage correlation. These are realized, annualized arithmetic net differences under the corrected ML signal. The sector model combines five-factor estimates, a full residual matrix and sector beta shrinkage. It has richer inputs. Only the AE comparison holds the architecture and training target fixed. The matched QLIKE gain interval is minus 0.00066 to plus 0.00110.}
+\end{frame}
+
+%---------------------------------------------------------------- Final experiment
+\begin{frame}{With alpha removed, the VAE changed holdings more than risk}
+  \sub{Final test over 107 weeks, November 2018 to November 2020}
+  We returned to Part B's long-only minimum-variance portfolio. Removing return forecasts
+  isolates the effect of the covariance estimate under the same stock and sector caps.
   \par\medskip
   \centering\small
   \begin{tabular}{@{}lrrrr@{}}
     \toprule
-    Risk model & QLIKE $\downarrow$ & Annual volatility & Sharpe & Annual net return \\
+    Risk model & QLIKE $\downarrow$ & Standardized risk & Net volatility & Sharpe \\
     \midrule
-    Sector model & $\mathbf{-6.3262}$ & 10.85\% & 1.193 & 13.37\% \\
-    \midrule
-    Deterministic AE & $-6.2801$ & 10.88\% & 1.203 & 13.51\% \\
-    VAE & $-6.2803$ & 10.88\% & 1.204 & 13.51\% \\
-    \midrule
-    Direct network & $-6.2932$ & 10.84\% & 1.186 & 13.27\% \\
-    Diffusion & $-6.2904$ & 10.84\% & 1.176 & 13.16\% \\
+    Zero correlation & $-4.779$ & 1.263 & 23.78\% & 0.59 \\
+    Constant correlation & $-5.534$ & 1.105 & 22.48\% & 0.58 \\
+    Ledoit--Wolf (52 weeks) & $-5.330$ & 1.391 & 21.52\% & 0.58 \\
+    Sector model & $\mathbf{-5.749}$ & 1.045 & 21.80\% & 0.57 \\
+    Deterministic AE & $-5.667$ & 1.128 & 21.45\% & 0.58 \\
+    VAE & $-5.664$ & 1.130 & 21.45\% & 0.58 \\
     \bottomrule
   \end{tabular}
   \par\medskip\raggedright
-  \sub{Annual net return difference versus each deterministic control}
   \begin{itemize}
-    \item The VAE gained 0.25 bp (95\% interval $-0.50$ to $+0.99$).
-    \item Diffusion lost 11.23 bp (95\% interval $-23.78$ to $+1.46$). Its QLIKE was worse than the direct network's in all six calendar years.
+    \item Switching from Ledoit--Wolf to the VAE reallocated 10.1\% of capital on average.
+          Annual volatility fell by 0.07 points (95\% interval $-0.10$ to $+0.32$).
+    \item Switching from AE to VAE reallocated just 0.06\%. Their pairwise errors were also close (11.117 and 11.113).
   \end{itemize}
-  \foot{We refit annually using earlier data and charge 10 bp per dollar traded. Intervals use paired 12-week blocks. The universe and objective differ from the 107-week test, so we compare models within each study.}
-  \note{(0:40) This is an earlier development study with changing membership and an alpha signal. The sector benchmark again has the lowest QLIKE among the rows shown. The VAE gained 0.0002 in QLIKE versus AE, with an interval crossing zero. Diffusion lost 0.00285 versus Direct. Additional trading cost explains about six basis points of the diffusion shortfall.}
+  \foot{Reallocation is half the sum of absolute weight differences on each date. We refit annually on prior years from 2005, average three fits and use paired eight-week blocks for the interval. Standardized risk targets 1.}
+  \note{(0:45) All 100 names enter the forecast test. Eligibility for trading follows Part B. The VAE had the lowest pairwise error among these models, 11.113 versus 11.117 for AE. The gain interval crossed zero. The VAE forecast only 67 percent of realized volatility in the dominant direction of the common 104-week Ledoit--Wolf basis, despite better overall calibration than LW52. It reduced volatility by 0.35 points versus the sector model in a secondary comparison. AE achieved essentially the same reduction.}
 \end{frame}
 
 %---------------------------------------------------------------- Group conclusion
@@ -463,8 +499,7 @@
           legend style={fill=white,draw=none,font=\footnotesize}]
           \addplot[blue,thick] coordinates {(0,0.000)(1,-0.224)(2,-11.377)(3,-9.632)(4,-16.857)(5,-27.697)(6,-21.017)(7,-20.277)(8,-13.520)(9,-10.292)(10,-11.259)(11,-12.750)(12,-10.873)(13,-12.460)(14,-11.053)(15,-7.791)};
           \addplot[red,thick,dashed] coordinates {(0,0.000)(1,-0.534)(2,-11.488)(3,-10.266)(4,-17.873)(5,-28.662)(6,-22.175)(7,-21.570)(8,-15.012)(9,-11.719)(10,-12.757)(11,-14.364)(12,-12.407)(13,-13.877)(14,-12.644)(15,-9.644)};
-          \addplot[brown,thick,densely dotted] coordinates {(0,0.000)(1,-0.496)(2,-11.344)(3,-9.871)(4,-17.634)(5,-28.485)(6,-21.712)(7,-21.262)(8,-14.681)(9,-11.361)(10,-12.394)(11,-14.076)(12,-12.092)(13,-13.493)(14,-12.240)(15,-9.229)};
-          \legend{Ledoit--Wolf,VAE,Diffusion}
+          \legend{Ledoit--Wolf,VAE}
         \end{axis}
       \end{tikzpicture}
     \end{column}
@@ -478,10 +513,10 @@
       Sector and correlation links produced a rank IC of 0.019, versus 0.024 with no links and 0.021 with random links.
       \par\medskip
       \sub{Portfolio risk}
-      We would keep Ledoit--Wolf for this portfolio. Both neural models improved QLIKE, yet both had deeper March drawdowns and neither reliably lowered volatility.
+      We would keep Ledoit--Wolf for this portfolio. The VAE lowered QLIKE by 0.334, but its March drawdown reached 28.7\% versus 27.7\% for Ledoit--Wolf.
     \end{column}
   \end{columns}
   \foot{The 107-week final test includes the COVID shock. The longer development studies overlap each other and informed model choices. They give historical context without extending the final test window.}
-  \note{(0:35) The key distinction is between forecast accuracy and realized outcomes. The sector model won on QLIKE. During the sell-off all three portfolios drew down roughly 28 percent. We cannot generalize to every strategy or rule out modest benefits.}
+  \note{(0:35) The key distinction is between forecast accuracy and realized outcomes. The sector model won on QLIKE. During the sell-off both portfolios drew down roughly 28 percent. We cannot generalize to every strategy or rule out modest benefits.}
 \end{frame}
 \end{document}
