@@ -1,5 +1,13 @@
 # Cross-sectional, temporal, and hybrid alpha models
 
+**Completed research report (December 21, 2026):**
+[FINAL_PROJECT_REPORT.md](FINAL_PROJECT_REPORT.md) consolidates the detailed
+methodology, all five completed experiment stages, consistent metric tables,
+statistical evidence, limitations, and a presentation storyboard. PNG/SVG chart
+assets and audited CSV tables are in [report_assets/](report_assets/).
+The validation counts below document each implementation milestone; the complete
+implementation-stage test suite reached 44 passing tests.
+
 The enhanced notebook implements project **1, Option B**. The original notebook is
 preserved. Model and evaluation code is in `transformer_alpha.py`.
 
@@ -259,7 +267,8 @@ sets match across models; all per-seed and aggregate exports were verified.
 
 Notebook schema/syntax validation and Git whitespace checks passed. Earlier full
 cross-sectional-only results remain in their original directories. The full
-expanded-suite research backtest has not been run; use the command above.
+expanded-suite five-seed research backtest completed in
+`results/transformer_suite/multiseed/full/20261219T152210_749059Z`.
 
 
 L/S extension validation: all 23 tests passed. A real-data replay of the completed
@@ -267,7 +276,8 @@ L/S extension validation: all 23 tests passed. A real-data replay of the complet
 aggregate summaries without any model refits. Every decision met the 50%/50%
 long/short allocation, zero sector/net exposure, 2% stock cap, and 25% sector-gross
 cap. Borrow fees, cash/stock P&L, net-return accounting, exported weights, and
-unchanged forecasts were verified. The full L/S backtest has not yet been run.
+unchanged forecasts were verified. The full five-seed L/S backtest completed in
+`results/portfolio_suite/long_short/multiseed/full/20261220T054032_392529Z`.
 
 
 ## Selective portfolios: cutoffs, cash, and relaxed neutrality
@@ -447,7 +457,9 @@ batch with seeds 42 and 123 completed five evaluation weeks and two direct refit
 per seed. It exercised both learned allocations and validation-selected cash.
 All direct exposure limits, net-return/cost identities, saved checkpoints, weights,
 and eight-strategy aggregate summaries were verified. Direct outputs are separate
-from alpha forecasts. Full direct-portfolio research training has not been run yet.
+from alpha forecasts. Full five-seed direct-portfolio research training completed in
+`results/direct_portfolio_suite/selective_ls/multiseed/full/20261220T095036_954273Z`.
+
 # S&P 500 proxy core with learned stock adjustments
 
 The final extension is available through `scripts/run_index_portfolio.py`.
@@ -547,7 +559,11 @@ Validation at implementation handoff: all 44 automated tests passed. The real-da
 smoke run for seeds 42 and 123 completed, exercising both index-only fallback and
 learned overlays. Exported net/gross returns, fees, stock/sector/gross/net limits,
 eligibility masks, checkpoints, and paired IVV summaries were checked. The full
-five-seed run was launched at
-`results/index_portfolio_suite/full/20261220T184745_057103Z`; consult its
-`manifest.json` for live completion status. Its execution log is
-`/tmp/index-full.log`. No full-run performance claim is made at this handoff.
+five-seed run completed at
+`results/index_portfolio_suite/full/20261220T184745_057103Z`. The subsequent
+completed run at `results/index_portfolio_suite/full/20261221T023204_121191Z`
+reproduced its reported metrics exactly and is the canonical index run in the
+research report. Mean net CAGR was 16.66% versus IVV's 16.04%; three of five seeds
+outperformed, but every seed's paired bootstrap return-difference interval included
+zero. See [FINAL_PROJECT_REPORT.md](FINAL_PROJECT_REPORT.md) for the full analysis
+and the distinction between implementation correctness and performance evidence.

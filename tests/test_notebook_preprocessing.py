@@ -6,8 +6,17 @@ import unittest
 import numpy as np
 import pandas as pd
 
+from signals import total_prices
+
 
 class PreprocessingTests(unittest.TestCase):
+    def test_spinoff_distribution_is_not_a_price_crash(self):
+        dates = pd.to_datetime(['2020-04-02', '2020-04-03'])
+        close = pd.DataFrame({'RTX': [86.01, 49.93]}, index=dates)
+        paid = pd.DataFrame({'RTX': [0., 35.2]}, index=dates)
+        returns = total_prices(close, paid).pct_change().iloc[1]
+        self.assertAlmostEqual(returns['RTX'], (49.93 + 35.2) / 86.01 - 1)
+
     def test_vectorized_autocorrelation_matches_rolling_windows(self):
         rng = np.random.default_rng(42)
         returns = pd.DataFrame(rng.normal(size=(80, 3)))

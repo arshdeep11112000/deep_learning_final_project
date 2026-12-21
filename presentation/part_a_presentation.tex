@@ -1,0 +1,219 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+\usetheme{default}
+\usecolortheme{dolphin}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\setbeamerfont{frametitle}{size=\large,series=\bfseries}
+\setbeamerfont{footnote}{size=\footnotesize}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,amsmath,booktabs}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16,
+  every axis/.append style={font=\footnotesize,title style={font=\footnotesize\bfseries},
+    label style={font=\footnotesize},tick label style={font=\footnotesize},
+    legend style={font=\footnotesize,draw=none}}}
+\usetikzlibrary{arrows.meta,positioning}
+\tikzset{box/.style={draw=structure,rounded corners,align=center,font=\footnotesize,
+  inner sep=4pt,fill=structure!6},arr/.style={-{Stealth},thick,color=structure}}
+\newcommand{\sub}[1]{{\bfseries\color{structure}#1}\par\smallskip}
+\newcommand{\foot}[1]{\vfill{\footnotesize #1\par}\vspace{2mm}}
+
+\title[Part A]{Deep Learning Alpha Models for a Systematic Equity Strategy}
+\subtitle{Part A: Transformer models help in places, but show no proven edge}
+\author{Arsh Deep \and Mat Zaga \and Sam DeCoster}
+\institute{Baruch MFE --- Deep Learning in Finance}
+\date{December 2026}
+% Speaker notes total about 6:45. To show them, add:
+% \setbeameroption{show notes on second screen=right}
+
+\begin{document}
+
+%---------------------------------------------------------------- 1
+\begin{frame}
+  \titlepage
+  \note{(0:15) Part A, the deep learning alpha models.}
+\end{frame}
+
+%---------------------------------------------------------------- target and features
+\begin{frame}{Models predict next week's stock-specific return, earned only after the trade}
+  \sub{Target: the return not explained by market-wide factors}
+  \[ y_{i,t} = \big(r_{i,t+1}-r_{f,t+1}\big) - \hat\beta_{i,t}^{\top} f_{t+1} \]
+  \begin{itemize}
+    \item The original target mostly restated past returns; this one is a true next-week outcome
+    \item Factor exposures $\hat\beta_{i,t}$ come from a 52-week regression on past data only
+  \end{itemize}
+  \medskip
+  \sub{Inputs: 21 weekly features, all known before the trade}
+  \centering\small
+  \begin{tabular}{@{}llr@{}}
+    \toprule
+    Feature group & What it measures & Count \\
+    \midrule
+    Momentum and reversal & Return over 1 to 52 weeks & 6 \\
+    Volatility            & Level and recent change in risk & 4 \\
+    Technical indicators  & RSI, Bollinger, MACD, moving averages & 5 \\
+    Autocorrelation       & Whether last week's return persists & 1 \\
+    Factor exposures      & Sensitivity to the five Fama--French factors & 5 \\
+    \bottomrule
+  \end{tabular}
+  \foot{$r$: stock return; $r_f$: risk-free rate; $f$: Fama--French five factors. Returns include dividends and spin-offs. Features are standardized weekly and lagged one week.}
+  \note{(0:45) The target is what makes the test honest. If asked about data: the price file omits distributions, so we reinvest them; otherwise the 2020 RTX spin-off looks like a 49 percent loss.}
+\end{frame}
+
+%---------------------------------------------------------------- architecture
+\begin{frame}{Three Transformers test whether attention over time, stocks or both helps forecasts}
+  \sub{Model pipeline (hybrid variant shown)}
+  \centering
+  \begin{tikzpicture}[node distance=5mm]
+    \node[box] (x) {21 weekly\\features};
+    \node[box,right=of x] (t) {Attention over\\12 weeks};
+    \node[box,right=of t] (c) {Attention over\\100 stocks};
+    \node[box,right=of c] (h) {Forecast of\\residual return};
+    \node[box,right=of h] (o) {Portfolio\\optimizer};
+    \draw[arr] (x)--(t); \draw[arr] (t)--(c); \draw[arr] (c)--(h); \draw[arr] (h)--(o);
+  \end{tikzpicture}
+
+  \medskip\raggedright
+  \sub{Each variant isolates one source of information}
+  \centering\small
+  \begin{tabular}{@{}llr@{}}
+    \toprule
+    Model & What it can learn from & Parameters \\
+    \midrule
+    Cross-sectional Transformer & Other stocks on the same date & 18,945 \\
+    Temporal Transformer        & The same stock's past 12 weeks & 19,329 \\
+    Hybrid Transformer          & Both & 36,417 \\
+    MLP (control, no attention) & The stock's current features only & 1,857 \\
+    ML ensemble (baseline)      & ElasticNet, Random Forest, XGBoost & --- \\
+    \bottomrule
+  \end{tabular}
+  \foot{Universe: 100 S\&P 500 stocks with the highest 2002 share volume, then held fixed.}
+  \note{(1:00) Three architectures, one control, one baseline.}
+\end{frame}
+
+%---------------------------------------------------------------- training
+\begin{frame}{Walk-forward training uses only past data: 83 weeks to train, 20 to validate}
+  \sub{Timeline of the first model refit}
+  \centering
+  \begin{tikzpicture}
+    \fill[structure!25] (0,0) rectangle (7.6,0.7);
+    \fill[orange!45] (7.9,0) rectangle (10.4,0.7);
+    \fill[green!45] (10.7,0) rectangle (12.6,0.7);
+    \node[font=\footnotesize] at (3.8,0.35) {Train: 83 weeks};
+    \node[font=\footnotesize] at (9.15,0.35) {Validate: 20};
+    \node[font=\footnotesize] at (11.65,0.35) {Trade};
+    \node[font=\footnotesize] at (3.8,-0.3) {Oct 2016 -- May 2018};
+    \node[font=\footnotesize] at (9.15,-0.3) {Jun -- Oct 2018};
+    \node[font=\footnotesize] at (11.65,-0.3) {Nov 2018 on};
+  \end{tikzpicture}
+
+  \medskip\raggedright
+  \sub{Fixed settings, shared by all neural models}
+  \begin{itemize}
+    \item AdamW optimizer with learning rate 0.001 and weight decay 0.001; dropout 0.15
+    \item Up to 60 epochs, stopping after 8 epochs without better validation error
+    \item A fresh model every 4 weeks, repeated with 5 random seeds over 107 test weeks
+  \end{itemize}
+  \foot{White gaps are one-week purges that keep labels from overlapping.}
+  \note{(1:00) Emphasize chronology and that settings were fixed.}
+\end{frame}
+
+%---------------------------------------------------------------- performance
+\begin{frame}{Long-only Transformers beat the ML baseline but trail the market by at least 6 points a year}
+  \sub{Net performance, long-only portfolios, Nov 2018 -- Nov 2020 (five-seed means)}
+  \centering\small
+  \setlength{\tabcolsep}{4.5pt}\begin{tabular}{@{}lrrrrrrr@{}}
+    \toprule
+    Strategy & CAGR & Sharpe & Sortino & Max drawdown & Calmar & Win rate & Turnover \\
+    \midrule
+    ML ensemble (baseline) & 8.97\% & 0.41 & 0.55 & $-34.4\%$ & 0.26 & 61.9\% & 35.4\% \\
+    Cross-sectional        & 11.05\% & 0.50 & 0.67 & $-32.5\%$ & 0.34 & 62.4\% & 37.0\% \\
+    Temporal               & 9.72\% & 0.44 & 0.60 & $-33.0\%$ & 0.29 & 61.7\% & 33.1\% \\
+    Hybrid                 & 9.20\% & 0.42 & 0.57 & $-34.2\%$ & 0.27 & 60.4\% & 35.5\% \\
+    MLP (control)          & 11.48\% & 0.51 & 0.70 & $-31.9\%$ & 0.36 & 62.6\% & 36.2\% \\
+    \midrule
+    Market                 & 17.22\% & 0.71 & 0.98 & $-32.3\%$ & 0.53 & 61.7\% & 0.0\% \\
+    \bottomrule
+  \end{tabular}
+
+  \medskip\raggedright
+  \begin{itemize}
+    \item Transformers add 0.2 to 2.1 CAGR points over the ML baseline after trading costs
+    \item The gain is not reliable: no Transformer is significantly ahead in any of the 5 seeds
+  \end{itemize}
+  \foot{Market = Fama--French market return, a broader universe than the 100 stocks traded. Turnover is weekly.}
+  \note{(1:15) Positive versus baseline, weak versus market.}
+\end{frame}
+
+%---------------------------------------------------------------- ablation
+\begin{frame}{Ablation: attention beat the simpler MLP in only 1 of 9 model--portfolio tests}
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[ybar,width=0.98\textwidth,height=5.1cm,bar width=9pt,
+      title={Net CAGR by model under three portfolio rules},
+      xlabel={Forecasting model},ylabel={Net CAGR (\% a year)},
+      symbolic x coords={ML ensemble,Cross-sectional,Temporal,Hybrid,MLP},xtick=data,
+      enlarge x limits=0.12,ymin=-2.5,ymax=16,ymajorgrids,
+      legend columns=3,legend pos=north west]
+      \addplot coordinates {(ML ensemble,8.97)(Cross-sectional,11.05)(Temporal,9.72)(Hybrid,9.20)(MLP,11.48)};
+      \addplot coordinates {(ML ensemble,1.76)(Cross-sectional,-0.79)(Temporal,-1.21)(Hybrid,-1.83)(MLP,0.50)};
+      \addplot coordinates {(ML ensemble,-0.94)(Cross-sectional,2.30)(Temporal,0.52)(Hybrid,0.48)(MLP,1.42)};
+      \legend{Long-only,Fixed 50/50 long--short,Selective long--short}
+    \end{axis}
+  \end{tikzpicture}
+
+  \raggedright
+  \begin{itemize}
+    \item The one win: the cross-sectional model, when allowed to skip weak trades (2.30\% vs.\ 1.42\%)
+    \item Identical forecasts gave very different returns once the portfolio rules changed
+  \end{itemize}
+  \foot{The three rules carry different market exposure, so compare models within one colour.}
+  \note{(1:30) This is the main ablation: remove attention, then change portfolio rules.}
+\end{frame}
+
+%---------------------------------------------------------------- final + significance
+\begin{frame}{Adding learned stock tilts to an S\&P 500 ETF gained 0.3 points a year, not significantly}
+  \begin{columns}[T]
+    \begin{column}{0.40\textwidth}
+      \sub{ETF plus tilts vs.\ ETF alone}
+      \small
+      \begin{tabular}{@{}lrr@{}}
+        \toprule
+        Net metric & Tilted & ETF \\
+        \midrule
+        CAGR         & 16.38\%    & 16.04\% \\
+        Sharpe       & 0.69       & 0.67 \\
+        Sortino      & 0.95       & 0.93 \\
+        Max drawdown & $-30.9\%$  & $-31.8\%$ \\
+        Calmar       & 0.53       & 0.50 \\
+        Win rate     & 60.2\%     & 58.9\% \\
+        Turnover     & 16.6\%     & 0.9\% \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \sub{Every seed's 95\% interval includes zero}
+      \begin{tikzpicture}
+        \begin{axis}[width=\textwidth,height=5.2cm,
+          title={Extra mean return over the ETF},
+          xlabel={Random seed},ylabel={Points per year},
+          symbolic x coords={42,123,2024,3407,2025},xtick=data,
+          enlarge x limits=0.15,ymin=-5,ymax=7,ymajorgrids,
+          extra y ticks={0},extra y tick style={grid style={black,thick},yticklabel=\empty}]
+          \addplot+[only marks,error bars/.cd,y dir=both,y explicit]
+            coordinates {
+              (42,1.20)   += (0,4.05) -= (0,3.96)
+              (123,-0.82) += (0,3.43) -= (0,3.58)
+              (2024,1.13) += (0,4.93) -= (0,4.82)
+              (3407,0.50) += (0,4.52) -= (0,4.57)
+              (2025,-1.26)+= (0,2.32) -= (0,2.34)};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+  \foot{ETF = IVV. Tilts are zero-net, at most 2 points per stock. Intervals: paired 8-week block bootstrap. Without the ETF core, learned weights returned $-1.22\%$ a year.}
+  \note{(1:00) Small average gain; three of five seeds beat the ETF.}
+\end{frame}
+
+\end{document}
