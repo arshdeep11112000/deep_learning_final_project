@@ -21,7 +21,6 @@ python integrated_run.py full
 python integrated_cadence.py
 python scripts/audit_inputs.py
 python scripts/audit_pipeline.py
-python audit_followup.py
 python audit_attribution.py
 python audit_long_control.py
 python scripts/build_submission.py --execute

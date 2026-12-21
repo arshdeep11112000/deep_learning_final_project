@@ -49,3 +49,10 @@
 - Ran 26 post hoc control fits in 431 seconds. On all common dates the original and four-week ML forecasts agree. Average weekly turnover fell from 55.3% to 51.0%, versus 30.8% for Hybrid. Relative to four-week ML, Hybrid saved 105 bp in annualized trading fees and gained 128 bp net with a wide [−296, 507] interval.
 - All 50 repository tests passed. The final 35-cell submission ran from scratch with the portable forecast bundle and a fresh kernel. The CLI replay covers the primary grid, while the final notebook also replays the extra frequency control. Assignment holdout closed.
 - Review ec6c61c for the submission before this post hoc comparison. Use the current notebook and REPORT.md for the full analysis. To create a fresh hand-in ZIP run python scripts/package_submission.py. The ZIP lives in ignored outputs/submission and contains the selected files only. Nothing published externally.
+
+## Final five-stage audit
+
+- The full 616-week study and all five requested stages finished on development data. See ADEQUACY.md for dates, controls and exploratory findings. The original 104-week experiment remains labeled separately.
+- Stage 5 ran for about six hours under variable CPU and memory pressure. The clock and conventional smoother affect interpretation. Hybrid outperformed raw weekly ML mainly through lower fees. The difference from turnover-matched ML is inconclusive.
+- Stopped the optional extension of the Stage 3 screen at user request. No partial follow-up evidence was included. Its temporary caches are ignored. No held-out observations were used.
+- All 54 repository tests passed. Executed the 48-cell notebook in a fresh kernel. The new hand-in archive is outputs/submission/equity_strategy_audited.zip. The previous ZIP remains separate.

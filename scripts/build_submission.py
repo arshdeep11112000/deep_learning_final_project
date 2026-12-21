@@ -314,12 +314,12 @@ The correlation-trained Cross ensemble stands out. Its gain is sensitive to the 
 
 ### 8.3 · Sensitivity to training settings
 
-Change one training choice at a time for six prespecified four-week blocks. Compare like dates within each seed. These blocks are separated in time, so we avoid treating them as one continuous trading history. The follow-up tests two selected observations on remaining dates and other starts.
+Change one training choice at a time for six prespecified four-week blocks. Compare like dates at seed 42. These blocks are separated in time, so we avoid treating them as one continuous trading history. Treat the strongest settings as exploratory.
 """)
 code("""
 screen = pd.read_csv(audit/'stage3.csv')
 display(screen.pivot(index='case',columns='name',values='delta_ic').round(4))
-display(pd.read_csv(audit/'followup.csv')[['name','case','seed','screen','remaining','gain','lo','hi']].round(4))
+display(screen.pivot(index='case',columns='name',values='block_wins'))
 """)
 md("""
 ### 8.4 · Can simple smoothing account for turnover?

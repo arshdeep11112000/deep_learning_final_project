@@ -43,10 +43,6 @@ class AdequacyTests(unittest.TestCase):
                 for name in ('Cross','GAT','Hybrid'):
                     a=z[name+'_raw']
                     np.testing.assert_equal(a,raw[name][:len(a),z['idx']])
-                if stage==3:
-                    with np.load(OUT/'followup.npz') as f:
-                        for name,case in [('Hybrid','weak'),('Cross','lr_high')]:
-                            np.testing.assert_equal(f[name][0,z['idx']],z[name+'_'+case][0])
 
     def test_history_clock_and_equivalence(self):
         m,c=run.load_risk()
