@@ -1,0 +1,264 @@
+{
+  "retrieved_at_utc": "2026-12-20T11:00:44.467693+00:00",
+  "description": "IVV historical equity-sleeve weight proxy, NOT official S&P index weights",
+  "weight_method": "unitsHeld * unitPrice, normalized across USD equities",
+  "holdings": [
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20160930",
+      "file": "raw/ivv_20160930.json",
+      "sha256": "fb4299c38e9a04fa711f451c4fe2dd64b7d4b8af663f341aac651e6fc10f5ea8"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20161031",
+      "file": "raw/ivv_20161031.json",
+      "sha256": "e85e085306f6394a754fc6e7ef9b5988e81814e7e028494249ed5cac02dded17"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20161130",
+      "file": "raw/ivv_20161130.json",
+      "sha256": "a770abc460c6dbbdcdfc77deabf0f3dac6fc23f53e8599ab7ede8868bc98bca3"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20161230",
+      "file": "raw/ivv_20161230.json",
+      "sha256": "014366b315c644d0e0ea200087da405dc54210eecdea9a1198cca6d619104b53"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20170731",
+      "file": "raw/ivv_20170731.json",
+      "sha256": "7b0c71edfc5d161396c6eb0b669e36c0bcfc7a5f2fc1ec3ece447676f2098604"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20170831",
+      "file": "raw/ivv_20170831.json",
+      "sha256": "2ef0e144cb87022ab140dad843bab2ccd4c6b77d68293eb2068ba915959774a1"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20170929",
+      "file": "raw/ivv_20170929.json",
+      "sha256": "e9c3111f778a48d743d9bf39f6fa1e8450749c27645d8bf39f7fced09ee56323"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20171031",
+      "file": "raw/ivv_20171031.json",
+      "sha256": "538358742a31dee469d0528163204e852724d8daa9927671846c18e20a69ac00"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20171130",
+      "file": "raw/ivv_20171130.json",
+      "sha256": "07cc31db74a5e625f3c257ac1ba00859f8f28b864e92317fddb7605450c89e4a"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20171229",
+      "file": "raw/ivv_20171229.json",
+      "sha256": "9b9c8d0ee42d54b93c3199c736f474a4515794f12f9873d6b6c394149d5c3729"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20180131",
+      "file": "raw/ivv_20180131.json",
+      "sha256": "dc2d0dfd747eb5ee93a8cebefceab557d8d47e8c87b292b340db456c94ce3a15"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20180228",
+      "file": "raw/ivv_20180228.json",
+      "sha256": "9ba49c9e5d320ca9bd920583d408fd1dc5a4487bc4d5b805d8266d3d63663843"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20180430",
+      "file": "raw/ivv_20180430.json",
+      "sha256": "8e85f7d2f5a97b1e75a94a345539c82b968d756b1900fd065b6c140edd1baf4e"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20180531",
+      "file": "raw/ivv_20180531.json",
+      "sha256": "1efc15ba3b22a2704e4df74385b7aa59b5d41f5b8f73a384512f473fc53054e5"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20180629",
+      "file": "raw/ivv_20180629.json",
+      "sha256": "9e5482f109ee8baa9209f9c663a03297f263a144771a1b44a5df95b88c26082e"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20180731",
+      "file": "raw/ivv_20180731.json",
+      "sha256": "611aab697739ab00d853ac3eb1838a2aeed3aa0ce939773692c22c494b377801"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20180831",
+      "file": "raw/ivv_20180831.json",
+      "sha256": "174cf09a0a4519f3f5cb9a46b3c2d4910312377031c84352103d9f3bc3c20fea"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20180928",
+      "file": "raw/ivv_20180928.json",
+      "sha256": "3a59dc0c0e80a278784a04b0aceb02403c999a9301371ee3a43414ecbb812d79"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20181031",
+      "file": "raw/ivv_20181031.json",
+      "sha256": "62d315bb5b510b2897de7ecf9da475d84659c5e0bab2f30c48d4b8c01bfb3aab"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20181130",
+      "file": "raw/ivv_20181130.json",
+      "sha256": "2eac0615bb65b82d8550792f22cd83cb0f166c738954d64e7ec87be6e49d1f65"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20181231",
+      "file": "raw/ivv_20181231.json",
+      "sha256": "ce1a24dbc38ef0dd7a28a8d8b18c8409f63bed544b7e6849cd826b21b820ea81"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20190131",
+      "file": "raw/ivv_20190131.json",
+      "sha256": "dbb861a25fc82d9dcc222c1e3eb51e1b3856a61ff96b7e784d315941ee3b7b7d"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20190228",
+      "file": "raw/ivv_20190228.json",
+      "sha256": "03fb2fbaa68cfb2f205950a5355027ee8ae0f0ffb1d9e162d24088374a13db15"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20190329",
+      "file": "raw/ivv_20190329.json",
+      "sha256": "ff7b0430213ba6678714f52a0e9e0202fe33d79515d1eae6e663bc8f4f64b718"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20190430",
+      "file": "raw/ivv_20190430.json",
+      "sha256": "28266eeaeb6d137b49d0f21ebf1f2c4f4604f5512b55b20d7ca109801be21e87"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20190531",
+      "file": "raw/ivv_20190531.json",
+      "sha256": "3128a05a8ff075a0cf02e5758c6db5fc0e4b3bbad2fd5dfbc4a053605f527897"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20190628",
+      "file": "raw/ivv_20190628.json",
+      "sha256": "fad393c881c25e7885c9b87ebe06c9ff7a99a458d0508f6feeb2909d2891a5a9"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20190731",
+      "file": "raw/ivv_20190731.json",
+      "sha256": "c5a844e24c738786bfc226acda7f50779fb2cb507c0a9c056f3962166a71517c"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20190830",
+      "file": "raw/ivv_20190830.json",
+      "sha256": "8a849e145761bdf0558f6f856c91d19abf797a51c5b04f4a9055938caa2c67d0"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20190930",
+      "file": "raw/ivv_20190930.json",
+      "sha256": "ae15d46623f0440d0a90c0ad2a85a5c61212603c6876bfa5fcbf33c4bb80725b"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20191031",
+      "file": "raw/ivv_20191031.json",
+      "sha256": "9b5f9d9af51b06500eb64f30fedd5c4542ce76f3e8186725ee8159ad8ac47ae1"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20191129",
+      "file": "raw/ivv_20191129.json",
+      "sha256": "c370ecc0762454da3659e67abed2c7cf60f60275d148f8fe017a4f787b9c80c6"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20191231",
+      "file": "raw/ivv_20191231.json",
+      "sha256": "4c5bf4c8f3fe8f35fdcaa7f30d221bf05bd00fbdd010ac6a0c37f01f21542e35"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20200131",
+      "file": "raw/ivv_20200131.json",
+      "sha256": "5f1123d0e3749fb16b9adf0c95770ec824051b2324389727b40c0f1adb1fe3e2"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20200228",
+      "file": "raw/ivv_20200228.json",
+      "sha256": "b21651ef4f6ab7608c5da5537f150521c1ee508e9f1e0bb618007f781e31cc7f"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20200331",
+      "file": "raw/ivv_20200331.json",
+      "sha256": "0a37a3257748c2be5cb8181f4d36dd8043263eebb90658fce9a3adaa1e6c1e05"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20200430",
+      "file": "raw/ivv_20200430.json",
+      "sha256": "6c43fc25c81f6b0eea9fc6a9b481be288cc69f9058207dfd6ea524abc8e89891"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20200529",
+      "file": "raw/ivv_20200529.json",
+      "sha256": "df8145cbc147ea82c18f3b98101f44dcfcd8eba7824bab61198d559c9abaef75"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20200630",
+      "file": "raw/ivv_20200630.json",
+      "sha256": "6b2dac13a406ce49e80235401c0b74d8ec2d6c09110775925e534852d03d03bc"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20200731",
+      "file": "raw/ivv_20200731.json",
+      "sha256": "5792858276dfd56d60f4f21dca33a4c61cd53ae3d6fd040cbef4a6c94f63f7af"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20200831",
+      "file": "raw/ivv_20200831.json",
+      "sha256": "3f7e669591188b0b0096841b22aae45d9baa03cb2d6d61e14dbe3dce1846366c"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20200930",
+      "file": "raw/ivv_20200930.json",
+      "sha256": "d1221ec4289b253ae35c34ca6e46e9888acd3284704b686d5e6aac256f09d772"
+    },
+    {
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20201030",
+      "file": "raw/ivv_20201030.json",
+      "sha256": "5d03c0438c2889f211e459dcd370949538c8bc4a9be6da5e3b19a9cff0c8113c"
+    }
+  ],
+  "rejected_snapshots": [
+    {
+      "requested_date": "20170131",
+      "error": "Wrong holdings date: requested 2017-01-31 00:00:00, received 2026-12-18 00:00:00",
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20170131"
+    },
+    {
+      "requested_date": "20170228",
+      "error": "Wrong holdings date: requested 2017-02-28 00:00:00, received 2026-12-18 00:00:00",
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20170228"
+    },
+    {
+      "requested_date": "20170331",
+      "error": "Wrong holdings date: requested 2017-03-31 00:00:00, received 2026-12-18 00:00:00",
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20170331"
+    },
+    {
+      "requested_date": "20170428",
+      "error": "Wrong holdings date: requested 2017-04-28 00:00:00, received 2026-12-18 00:00:00",
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20170428"
+    },
+    {
+      "requested_date": "20170531",
+      "error": "Wrong holdings date: requested 2017-05-31 00:00:00, received 2026-12-18 00:00:00",
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20170531"
+    },
+    {
+      "requested_date": "20170630",
+      "error": "Wrong holdings date: requested 2017-06-30 00:00:00, received 2026-12-18 00:00:00",
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20170630"
+    },
+    {
+      "requested_date": "20180330",
+      "error": "Wrong holdings date: requested 2018-03-30 00:00:00, received 2026-12-18 00:00:00",
+      "url": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239726&userType=individual&component=holdings&asOfDate=20180330"
+    }
+  ],
+  "prices": {
+    "url": "https://query2.finance.yahoo.com/v8/finance/chart/IVV?period1=1451606400&period2=1606262400&interval=1d",
+    "sha256": "646444d807676c79170dae949cc1c021f0c7839397e3d29f14793c003b2cf6f0"
+  },
+  "publication_timestamps_verified": false
+}
