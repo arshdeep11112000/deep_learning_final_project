@@ -1,24 +1,32 @@
 # Part C | Original pairwise VAE
 
-## 10. Why risk matters
+## 10. Returns in, covariance out
 
-(0:30) In Part B the portfolio did quite well without an alpha signal. That made us ask whether we could improve the risk estimate instead. If two stocks always move together, splitting our money between them buys us no diversification. If we underestimate how closely they move together, we think we are safer than we really are.
+(0:55) The raw inputs are returns. We compute sample correlations inside the model to weight other stocks' features. For example, one bank can borrow information from other banks whose returns moved with it. We average stock features and learn a mean and spread for each of two market variables. Each stock's decoder gets 32 local features, 32 peer features and the two market values. It maps those 66 inputs to two exposures. Inner products of normalized exposures give correlations, and stock-specific risk fills the diagonal. Reattaching stock volatilities yields the covariance matrix.
 
-## 11. How the model learns
-
-(0:45) Imagine two banks. The network sees each bank's history, how closely it moved with other stocks and a summary of the whole market. It learns two exposures per stock. Similar exposures imply that two stocks tend to move together. The network learns these exposures directly. Only the two market values are sampled. The reconstruction target is a historical estimate, so we still have to check against future returns.
-
-## 12. What QLIKE tells us
+## 11. Why QLIKE and pairwise error
 
 (0:45) The second term penalizes surprises in combinations that were supposed to be safe. The first stops us from predicting huge risks everywhere. Negative values are normal for decimal returns. All models use the same volatility estimates on a changing universe of 100 stocks. The VAE gained 0.021 over constant correlation, with a paired interval of 0.013 to 0.029. Its advantage over the same network without sampling was only 0.002 and the interval included zero.
 
-## 13. How much room remains
+## 12. How much room remains
 
 (0:40) The past-only blend is feasible in principle, and its gain shows that there was room to improve. We used it as the reference to change only the timing of the daily information. Neither future window is available to an investor. This experiment cannot tell us the best achievable score. We did not tune or trade the blend.
 
-## 14. Portfolio results
+## 13. Forecast accuracy versus portfolio risk
 
-(0:40) This test returns to Part B's fixed universe and its 52-week Ledoit--Wolf benchmark. The VAE uses 104 weeks of history. The interval for the QLIKE gain was 0.023 to 0.364. QLIKE measures the full matrix, while this portfolio is one constrained combination of stocks. The return interval refers to the annualized average weekly difference, not compound growth. We would keep the simpler estimator for this mandate.
+(0:40) Here we switched from the changing development universe to Part B's fixed list of 100 names and its 52-week benchmark. The largest direction changes weekly. We compare predicted and realized root mean square moves in this common direction. This illustrates why aggregate accuracy can miss a risk relevant to a long-only investor. It does not identify the sole cause of the portfolio result.
+
+## 14. How much the limits mattered
+
+(0:45) Think of moving 11 dollars out of 100 versus 42. This is same-day disagreement between optimizers, not weekly turnover. Two portfolios can have similar volatility individually but rise and fall on different dates. We used a common high-precision quadratic solver for all four checks. Its capped gap was 0.19 points versus 0.20 before rounding with the original solver. All paired volatility intervals included zero.
+
+## 15. Trading costs
+
+(0:30) Weekly turnover includes buys, sales, exits, the initial purchase and changes in holdings from price moves. Extra trading consumed a small part of the observed gain. The return interval is wide enough to include a loss, so we cannot conclude that the VAE reliably improved returns.
+
+## 16. Group conclusion
+
+(0:35) We tested whether attention, relationships between stocks and a learned risk matrix improved the strategy. Each had a promising result, but simpler controls often captured the gains. Our recommendation is specific to these implementations and this data.
 
 ## If asked
 

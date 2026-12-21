@@ -281,62 +281,41 @@
 \end{frame}
 
 %---------------------------------------------------------------- Part C
-\begin{frame}{Can a neural network help us find a lower-risk portfolio?}
-  \sub{Part C follows the minimum-variance portfolio from Part B}
-  That portfolio earned a Sharpe ratio of 0.58 without predicting which stocks would
-  outperform. To choose the lowest-risk mix, it still had to estimate how stocks move together.
-  \par\medskip
-  \sub{Why that estimate matters}
-  Imagine investing equally in two stocks, each with 20\% annual volatility.
-  \par\medskip
+\begin{frame}{Part C. The pairwise VAE turns stock returns into a covariance matrix}
+  \sub{Input: 104 weekly returns for each of 100 stocks}
+  We standardize each stock's returns. A shared encoder compresses each history into
+  32 features. A variational autoencoder (VAE) then learns a summary of the whole market.
+  \par\smallskip
   \centering
-  \begin{tabular}{@{}lrr@{}}
-    \toprule
-    How the stocks move & Correlation & Portfolio volatility\\
-    \midrule
-    They move in lockstep & 1.0 & 20.0\%\\
-    They tend to move together & 0.5 & 17.3\%\\
-    Their returns are uncorrelated & 0.0 & 14.1\%\\
-    \bottomrule
-  \end{tabular}
-  \par\medskip\raggedright
-  \sub{Our test}
-  With 100 stocks, the covariance matrix describes risk for 4,950 pairs.
-  If some pairs look unusually safe together by chance, the optimizer can put too much
-  money in them. We tested whether a variational autoencoder (VAE) could reduce that noise.
-  \foot{The two-stock example is illustrative. In the backtest, we replaced Part B's Ledoit--Wolf estimate with the original pairwise VAE reconstruction and kept the portfolio rules fixed.}
-  \note{(0:30) In Part B the portfolio did quite well without an alpha signal. That made us ask whether we could improve the risk estimate instead. If two stocks always move together, splitting our money between them buys us no diversification. If we underestimate how closely they move together, we think we are safer than we really are.}
-\end{frame}
-
-%---------------------------------------------------------------- Pairwise VAE
-\begin{frame}{How the pairwise VAE learns which stocks move together}
-  \sub{The encoder reads 104 weekly returns for each stock}
-  We standardize each stock's returns and use the same small network to summarize
-  its history in 32 numbers. The decoder combines three sources of information.
-  \par\medskip
-  \centering
-  \begin{tikzpicture}
-    \node[box,text width=4.6cm] (a) {The stock's own history\\32 features};
-    \node[box,text width=4.6cm,below=2mm of a] (b) {Other stocks' features weighted by their correlation with this stock\\32 features};
-    \node[box,text width=4.6cm,below=2mm of b] (c) {A market summary from all stocks\\2 values};
-    \node[box,text width=3.35cm,right=8mm of b] (d) {Decoder\\Learn each stock's exposure to two common sources of risk};
-    \node[box,text width=3.35cm,right=8mm of d] (e) {Reconstruct all 4,950 correlations and restore stock volatilities};
-    \draw[arr] (a.east)--(d.west);\draw[arr] (b.east)--(d.west);
-    \draw[arr] (c.east)--(d.west);\draw[arr] (d)--(e);
+  \begin{tikzpicture}[font=\footnotesize]
+    \node[box,text width=2.05cm,minimum height=1.85cm] (a) at (0,0) {Returns\\$100\times104$};
+    \node[box,text width=2.05cm,minimum height=1.35cm] (b) at (2.88,0) {Stock features\\$100\times32$};
+    \node[box,text width=1.95cm,minimum height=.85cm] (c) at (5.76,0) {Market state\\2 values};
+    \node[box,text width=2.2cm,minimum height=1.35cm] (d) at (8.55,0) {Decoder\\$100\times2$ stock exposures};
+    \node[box,text width=2.2cm,minimum height=1.85cm] (e) at (11.5,0) {Reconstructed correlations\\$100\times100$};
+    \draw[arr] (a)--(b);\draw[arr] (b)--(c);\draw[arr] (c)--(d);\draw[arr] (d)--(e);
+    \draw[arr] (b.north) -- ++(0,.48) -| (d.north);
+    \node[fill=white,inner sep=1pt] at (5.8,1.155) {Each stock's own features};
+    \draw[arr] (b.south) -- ++(0,-.48) -| (d.south);
+    \node[fill=white,inner sep=1pt] at (5.8,-1.155) {Peers weighted by correlation};
   \end{tikzpicture}
-  \par\medskip\raggedright\small
-  \textbf{What makes it variational?} The network learns a mean and spread for each market
-  value. It samples those values during training and uses their means when forecasting.
-  The stock and peer features go straight to the decoder.
-  \foot{We trained the reconstruction to match a smoother 104-week Ledoit--Wolf correlation matrix. Multiplying each reconstructed correlation by both stocks' 52-week volatilities gives the covariance used for trading.}
-  \note{(0:45) Imagine two banks. The network sees each bank's history, how closely it moved with other stocks and a summary of the whole market. It learns two exposures per stock. Similar exposures imply that two stocks tend to move together. The network learns these exposures directly. Only the two market values are sampled. The reconstruction target is a historical estimate, so we still have to check against future returns.}
+  \par\smallskip\raggedright\small
+  \textbf{Only the market summary passes through the two-value bottleneck.}
+  We learn a mean and spread for each value, sample during training and use the means when forecasting.
+  The decoder also sees the stock and peer features directly.
+  \par\medskip
+  \sub{Output: the $100\times100$ covariance matrix used to choose weights}
+  The decoder learns two exposures per stock. Stocks with similar exposures tend to move
+  together. We multiply each reconstructed correlation by both stocks' 52-week volatilities.
+  \foot{We trained the model to reconstruct a smoother estimate of correlation from the same 104 weeks of returns using Ledoit--Wolf shrinkage.}
+  \note{(0:55) The raw inputs are returns. We compute sample correlations inside the model to weight other stocks' features. For example, one bank can borrow information from other banks whose returns moved with it. We average stock features and learn a mean and spread for each of two market variables. Each stock's decoder gets 32 local features, 32 peer features and the two market values. It maps those 66 inputs to two exposures. Inner products of normalized exposures give correlations, and stock-specific risk fills the diagonal. Reattaching stock volatilities yields the covariance matrix.}
 \end{frame}
 
 %---------------------------------------------------------------- QLIKE
-\begin{frame}{How well did the VAE predict next week's risk?}
-  \sub{QLIKE scores the entire covariance matrix. Lower is better.}
-  Suppose two stocks usually move together. A large gap between their returns should
-  count as a bigger surprise if the model predicted that gap would be tiny.
+\begin{frame}{Why score the matrix before testing a portfolio?}
+  \sub{Portfolio volatility tests one mix of stocks. QLIKE tests the whole forecast.}
+  Portfolio caps can force two models to hold similar weights. QLIKE lets us compare risk
+  forecasts before those rules apply. It penalizes large moves in combinations predicted to be safe.
   \[
     \mathrm{QLIKE}=\frac{1}{100}\left(
     \underbrace{\log\det\widehat\Sigma}_{\text{cost of predicting too much risk}}
@@ -354,8 +333,7 @@
     \bottomrule
   \end{tabular}
   \par\medskip\raggedright
-  The VAE improved QLIKE by 0.435 over Ledoit--Wolf. A single common correlation
-  captured 95\% of that gain. Average pairwise error rose slightly.
+  A single common correlation captured 95\% of the VAE's 0.435 QLIKE gain over Ledoit--Wolf. The VAE's average error across pairs rose slightly.
   \foot{QLIKE is Gaussian quasi-likelihood loss. We score the forecast $\widehat\Sigma$ against next week's returns $r$. Pairwise error compares each forecast with the product of the two returns, scaled by historical volatilities.}
   \note{(0:45) The second term penalizes surprises in combinations that were supposed to be safe. The first stops us from predicting huge risks everywhere. Negative values are normal for decimal returns. All models use the same volatility estimates on a changing universe of 100 stocks. The VAE gained 0.021 over constant correlation, with a paired interval of 0.013 to 0.029. Its advantage over the same network without sampling was only 0.002 and the interval included zero.}
 \end{frame}
@@ -391,10 +369,10 @@
 \end{frame}
 
 %---------------------------------------------------------------- Portfolio
-\begin{frame}{Better QLIKE did not translate into lower portfolio risk}
-  \sub{We put the original pairwise VAE into Part B's minimum-variance portfolio}
-  We kept the same 100 stocks, long-only rule, 2\% stock cap and 25\% sector cap.
-  We changed only the covariance estimator and charged 10 basis points per dollar traded.
+\begin{frame}{The VAE scored better on QLIKE but took similar portfolio risk}
+  \sub{We changed only the covariance estimator in Part B's minimum-variance portfolio}
+  Both portfolios drew from the same eligible stocks, with no short selling, a 2\% cap per
+  stock and a 25\% cap per sector. We charged 10 basis points per dollar traded.
   \par\medskip
   \centering\small
   \begin{tabular}{@{}lrr@{}}
@@ -409,11 +387,83 @@
     \bottomrule
   \end{tabular}
   \par\medskip\raggedright
-  \sub{Why we would keep Ledoit--Wolf}
-  The VAE shifted 10.6\% of capital on average and improved QLIKE by 0.195.
-  Its Sharpe ratio was slightly higher, but volatility also rose. Neither the return
-  nor the volatility difference was statistically clear.
-  \foot{We had already examined this period, so this is a follow-up. Paired 95\% intervals for VAE minus baseline were $-0.48$ to $+0.76$ percentage points for volatility and $-1.28$ to $+2.55$ points for annualized mean return.}
-  \note{(0:40) This test returns to Part B's fixed universe and its 52-week Ledoit--Wolf benchmark. The VAE uses 104 weeks of history. The interval for the QLIKE gain was 0.023 to 0.364. QLIKE measures the full matrix, while this portfolio is one constrained combination of stocks. The return interval refers to the annualized average weekly difference, not compound growth. We would keep the simpler estimator for this mandate.}
+  \sub{Did the models capture the risk of stocks moving together?}
+  The VAE improved QLIKE by 0.195 (95\% interval 0.023 to 0.364). Yet both underestimated risk along the strongest shared pattern of stock returns.
+  Ledoit--Wolf forecast 67\% of realized risk there and the VAE forecast 70\%.
+  \foot{This follow-up uses an already reviewed window. We measured both forecasts along the same leading direction of the 104-week Ledoit--Wolf correlation matrix. The volatility difference had a 95\% interval of $-0.48$ to $+0.76$ percentage points.}
+  \note{(0:40) Here we switched from the changing development universe to Part B's fixed list of 100 names and its 52-week benchmark. The largest direction changes weekly. We compare predicted and realized root mean square moves in this common direction. This illustrates why aggregate accuracy can miss a risk relevant to a long-only investor. It does not identify the sole cause of the portfolio result.}
+\end{frame}
+
+%---------------------------------------------------------------- Constraints
+\begin{frame}{The stock cap made the two portfolios much more alike}
+  \sub{How much capital would we move to switch from Ledoit--Wolf to the VAE?}
+  We reran the optimizer on the same forecasts with four sets of limits.
+  We measured the share of capital that would have to change stocks on each date.
+  \par\medskip
+  \centering\small
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+    Limits in force & Capital moved & Tracking error & VAE volatility gap\\
+    \midrule
+    2\% stock and 25\% sector & 10.6\% & 1.62\% & $+0.19$ points\\
+    2\% stock only & 11.7\% & 1.71\% & $+0.07$ points\\
+    25\% sector only & 36.7\% & 5.45\% & $+0.30$ points\\
+    Neither cap & 42.0\% & 6.27\% & $+0.17$ points\\
+    \bottomrule
+  \end{tabular}
+  \par\medskip\raggedright
+  \begin{itemize}
+    \item Without caps, the choice of covariance matrix had about four times the effect
+          on holdings. The two portfolios' weekly returns also diverged more.
+    \item The VAE's volatility was slightly higher under all four rules. Every 95\% interval for the difference included zero.
+  \end{itemize}
+  \foot{All runs stayed fully invested and long only. Capital moved is half the sum of absolute weight differences. The last two columns show annualized volatility of the return difference and VAE minus baseline volatility, respectively.}
+  \note{(0:45) Think of moving 11 dollars out of 100 versus 42. This is same-day disagreement between optimizers, not weekly turnover. Two portfolios can have similar volatility individually but rise and fall on different dates. We used a common high-precision quadratic solver for all four checks. Its capped gap was 0.19 points versus 0.20 before rounding with the original solver. All paired volatility intervals included zero.}
+\end{frame}
+
+%---------------------------------------------------------------- Fees
+\begin{frame}{Extra trading cost the VAE about 4 basis points a year}
+  \sub{Back under the original caps, how much did each portfolio trade?}
+  Ledoit--Wolf traded 9.58\% of capital per week. The VAE traded 10.41\%.
+  At 10 basis points per dollar traded, the difference added about 4.3 basis points
+  to annual costs.
+  \par\medskip
+  \sub{VAE minus Ledoit--Wolf, annualized average return}
+  \centering
+  \begin{tikzpicture}
+    \node[box,text width=3.5cm] (a) {Before trading costs\\\textbf{+65.3 bp}};
+    \node[box,text width=3.5cm,right=9mm of a] (b) {Extra trading costs\\\textbf{$-4.3$ bp}};
+    \node[box,text width=3.5cm,right=9mm of b] (c) {After trading costs\\\textbf{+61.0 bp}};
+    \draw[arr] (a)--(b);\draw[arr] (b)--(c);
+  \end{tikzpicture}
+  \par\medskip\raggedright
+  \sub{Did fees explain the risk result?}
+  The VAE's volatility was about 0.20 percentage points higher both before and after fees.
+  Extra trading reduced its observed return advantage by about 7\%, but had little effect on risk.
+  \foot{One basis point is 0.01 percentage points. We annualize the mean weekly return difference by multiplying by 52. This differs from compound growth. The paired 95\% interval after costs was $-128$ to $+255$ bp a year.}
+  \note{(0:30) Weekly turnover includes buys, sales, exits, the initial purchase and changes in holdings from price moves. Extra trading consumed a small part of the observed gain. The return interval is wide enough to include a loss, so we cannot conclude that the VAE reliably improved returns.}
+\end{frame}
+
+%---------------------------------------------------------------- Conclusion
+\begin{frame}{What did the three deep learning approaches add?}
+  \sub{1. Transformers and learned portfolios}
+  Attention beat the simpler neural network in only 1 of 9 portfolio comparisons.
+  Learned stock tilts added 0.34 percentage points of annual growth to the ETF,
+  with no clear statistical advantage.
+  \par\bigskip
+  \sub{2. Graph attention}
+  Linking stocks by sector and correlation gave a rank correlation of 0.019
+  between forecasts and outcomes. The same network reached 0.024 with no links
+  and 0.021 with random links.
+  \par\bigskip
+  \sub{3. Covariance denoising}
+  The pairwise VAE improved the overall risk forecast. Removing position caps made
+  holdings diverge, yet we found no reliable volatility reduction. Extra trading costs
+  were small.
+  \par\bigskip
+  \textbf{For this strategy, we would keep the simpler models.}
+  None of the three approaches demonstrated a consistent advantage over its controls.
+  \foot{The final comparison covers 107 weeks including the COVID sell-off. Different universes, market conditions and trading rules could change these conclusions.}
+  \note{(0:35) We tested whether attention, relationships between stocks and a learned risk matrix improved the strategy. Each had a promising result, but simpler controls often captured the gains. Our recommendation is specific to these implementations and this data.}
 \end{frame}
 \end{document}
