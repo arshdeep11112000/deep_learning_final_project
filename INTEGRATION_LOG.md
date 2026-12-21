@@ -43,3 +43,9 @@
 - Finished 962 alpha fits. Longest worker took 3,622 seconds. Packed all forecasts, ran 37 main portfolios, 22 reduced-tilt reruns and 24 single-seed runs. No primary gain. Hybrid's exploratory +66 bp net includes +127 bp from fees and −61 bp gross.
 - The notebook's first full run identified a missing rankdata import. Added it and used a Windows selector loop for the kernel client. A fresh 33-cell run completed with process exit zero. Inspected the three figures. All 49 tests passed. This commit is a complete development submission checkpoint.
 - Post hoc diagnostic proposed only after primary results. Refit the exact UpdatedML weekly estimator every four weeks using unchanged labels, hyperparameters, features and 104 training dates. Apply each refit to four evolving feature snapshots. Check the first prediction in each block against the weekly baseline. Compare costs and gross returns with Hybrid and weekly ML. No tuning or replacement of any primary result.
+
+## Development checkpoint 7 · 01:36 local
+
+- Ran 26 post hoc control fits in 431 seconds. On all common dates the original and four-week ML forecasts agree. Average weekly turnover fell from 55.3% to 51.0%, versus 30.8% for Hybrid. Relative to four-week ML, Hybrid saved 105 bp in annualized trading fees and gained 128 bp net with a wide [−296, 507] interval.
+- All 50 repository tests passed. The final 35-cell submission ran from scratch with the portable forecast bundle and a fresh kernel. The CLI replay covers the primary grid, while the final notebook also replays the extra frequency control. Assignment holdout closed.
+- Review ec6c61c for the submission before this post hoc comparison. Use the current notebook and REPORT.md for the full analysis. To create a fresh hand-in ZIP run python scripts/package_submission.py. The ZIP lives in ignored outputs/submission and contains the selected files only. Nothing published externally.

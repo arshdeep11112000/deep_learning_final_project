@@ -120,12 +120,22 @@ All five intervals include zero. The smallest adjusted p-value remains above 0.5
 
 **Costs matter.** Combined / LW52 lagged the baseline by 164, 108 and 51 bp at costs of zero, five and ten bp per dollar traded, then led by 62 bp at 20 bp. At ten bp costs, reducing the common tilt from 25 to three bp changed the same comparison to +36 bp. The baseline trains weekly and most alternatives every four weeks. Turnover savings may partly reflect cadence. A fixed tilt also gives very noisy scores meaningful positions.
 
+### Follow-up on training frequency
+
+After observing those fee savings, we changed only the baseline refit schedule. We trained UpdatedML every fourth week on its usual 104 completed weeks and applied the resulting model to new features every week. Predictions matched the original weekly model at all 26 shared refit dates.
+
+| Strategy with LW52 | CAGR | Sharpe | Sortino | Max DD | Calmar | Win rate | Turnover |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Four-week ML | 12.41% | 1.02 | 1.44 | −9.54% | 1.30 | 56.7% | 51.0% |
+
+Weekly turnover fell from 55.3% to 51.0%, saving 22 bp a year. Hybrid still turned over just 30.8%. Against four-week ML it gained 23 bp gross and saved 105 bp in fees, for +128 bp net [−296, 507]. Refit frequency alone explains little of the observed fee gap. The remaining difference could reflect the training target, model structure or features used over time. This [post hoc comparison](reports/integration/cadence_effects.csv) cannot isolate the value of attention.
+
 ## Limits and decision
 
 We would retain UpdatedML / LW52 for comparison and treat the hybrid model as a hypothesis about turnover. The VAE and diffusion estimates show that denoising can improve covariance forecasts without improving this strategy. These results cover specific architectures, constraints, years and training budgets. They cannot establish an upper bound on neural performance.
 
 The effective sample is small. Shared market shocks link stocks, training windows overlap, and there are only about nine 12-week blocks. Of 780 neural alpha fits, 277 selected the first epoch and the median selected epoch was two. Early stopping, dropout, regularization, purges, graph controls and seed averaging limit overfitting. Early stopping could also miss slowly learned structure. The experiments build on prior development work, and adjustment across five comparisons cannot erase earlier design search. The integrated run excludes the assignment period. We make no claim that prior team research was blind to it.
 
-A useful next development test would keep UpdatedML's target and hyperparameters fixed while matching the four-week refit cadence. A second would compare Hybrid to a simple smoothed ML score at similar turnover. Either could test whether the fee savings require deep learning. Freeze any later comparison before looking at new dates.
+If time permits, compare Hybrid to a simple smoothed ML score at similar turnover to test whether those fee savings require deep learning. Freeze any later comparison before looking at new dates.
 
 [Notebook](systematic_equity_strategy.ipynb) · [All 37 portfolios](reports/integration/metrics.csv) · [Paired tests](reports/integration/contrasts.csv) · [Implementation effects](reports/integration/effects.csv) · [Seed checks](reports/integration/seeds.csv) · [Sensitivity](reports/integration/sensitivity.csv) · [Reproduction guide](INTEGRATION.md)

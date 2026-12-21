@@ -272,6 +272,8 @@ display(cadence_deltas.round(3))  # gain, lo and hi are net basis points per yea
 md("""
 ## 8 · Interpretation
 
+Four-week ML lowers average turnover from 55.3% to 51.0%. Hybrid reaches 30.8%. Its net gain over four-week ML is 128 bp per year, including 105 bp of fee savings, with a paired interval of −296 to +507 bp. Refitting less frequently explains only part of the cost difference.
+
 The baseline compounded at 13.11% per year compared with 12.55% for Combined / LW52 and 12.82% for Combined / Diffusion. None of the five paired net return intervals excludes zero. Hybrid's exploratory 66 bp annual advantage over UpdatedML comprises 127 bp in fee savings and a 61 bp gross shortfall.
 
 Both neural risk models improve QLIKE over LW52. The sector model performs better on that loss than either neural estimate. Neither stochastic method shows a clear QLIKE gain over its matched deterministic control.
