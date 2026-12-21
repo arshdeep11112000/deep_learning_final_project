@@ -302,9 +302,62 @@
   \note{(0:35) A direction means a combination of stocks scaled to the same length. A large ratio alone does not prove mispricing of risk. The exact zero-risk combinations may require shorting. We need a stable estimate first, then a separate test of its forecasts.}
 \end{frame}
 
+%---------------------------------------------------------------- Early architectures
+\begin{frame}{Our first networks learned from individual stock histories}
+  \sub{Two ways to learn which stocks move together}
+  We trained two networks that could handle a changing stock universe. Both learned
+  a short description of each stock and pooled information into a weekly market summary.
+  \par\medskip
+  \centering
+  \begin{tikzpicture}
+    \node[box,text width=3.35cm] (a) {Each stock's\\return history};
+    \node[box,text width=4.4cm,right=7mm of a,yshift=7mm] (b) {Shared model\\Use one encoder for all stocks};
+    \node[box,text width=4.4cm,below=3mm of b] (c) {Pairwise model\\Add peer features weighted by correlation};
+    \node[box,text width=3.35cm,right=7mm of b,yshift=-7mm] (d) {Use stock features and the market summary to reconstruct correlations};
+    \draw[arr] (a.east)--(b.west);\draw[arr] (a.east)--(c.west);
+    \draw[arr] (b.east)--(d.west);\draw[arr] (c.east)--(d.west);
+  \end{tikzpicture}
+  \par\medskip\raggedright
+  \sub{Did the networks use the changing market summary?}
+  We replaced it with its training average and kept stock inputs current.
+  Predicted correlations changed by only \textbf{0.00142} for the shared model and
+  \textbf{0.00027} for the pairwise model. We next tested whether the networks could
+  improve specific sources of risk directly.
+  \foot{Average weekly root mean square change across stock pairs over 304 development weeks in 2013--2018. This test isolates the pooled summary. The individual stock inputs still varied each week.}
+  \note{(0:40) These were our original variational models. We screened 12 configurations per family. If the pooled state carried unique information, freezing it should change the matrix. Both forecast loss intervals included zero for this change. Freezing mattered more in 2008, so we cannot rule out a role in crises. The pairwise model shares parameters across pairs.}
+\end{frame}
+
+%---------------------------------------------------------------- Targeted corrections
+\begin{frame}{Could a network improve one part of a conventional risk model?}
+  \sub{We separated common risk from the risk left over}
+  \begin{itemize}
+    \item \textbf{Factor model.} Keep stock exposures fixed and let a network adjust how
+          five common factors move together. Compare it with the same network trained
+          without random variation in its internal representation.
+    \item \textbf{Residual model.} Keep the market component fixed and adjust the variance
+          of six remaining directions. Give a linear model the same inputs and the same six choices.
+  \end{itemize}
+  \medskip
+  \centering\small
+  \begin{tabular}{@{}lrr@{}}
+    \toprule
+    Neural model versus control & Annual net gain (bp) & 95\% interval (bp)\\
+    \midrule
+    Factor versus deterministic network & $+8.53$ & $[-14.72,\,+33.43]$\\
+    Residual versus linear model & $-0.51$ & $[-5.12,\,+3.50]$\\
+    \bottomrule
+  \end{tabular}
+  \par\medskip\raggedright
+  The residual portfolios differed on just \textbf{0.29\% of capital} on average. Neither test
+  established a trading advantage. For the assignment's reconstruction test, we turned to
+  \textbf{PCA} so the returns themselves could define the factors and we could measure what the network added.
+  \foot{304 development weeks with the same return forecasts and trading rules within each comparison. Gains are after costs in basis points per year. Intervals use paired 12-week blocks.}
+  \note{(0:45) The first model adjusts the covariance of the Fama--French five factors and retains full residual covariance. The second rescales the four largest and two smallest positive residual eigenvalues before restoring the diagonal. We used the corrected total-return alpha. The assignment also asked for a direct reconstruction experiment. PCA gave us a transparent way to compare compression, learned rescaling and variational training. These were separate experiments, not a ranking of all architectures.}
+\end{frame}
+
 %---------------------------------------------------------------- VAE
 \begin{frame}{PCA finds the patterns. The autoencoder adjusts their strength}
-  \sub{Where do the four patterns come from?}
+  \sub{How can the stock returns themselves define the factors?}
   Each week we apply principal component analysis (PCA) to the correlation matrix
   of 100 stocks over the previous 104 weeks. The first component captures the most
   variation. Each successive component captures the most variation left in a new, perpendicular direction.
