@@ -1,0 +1,10 @@
+# Integration log
+
+## Source and design checkpoint
+
+- Started from team main 61639f6 and fast-forwarded a local integration branch to the GNN contributor's 70ff9b6. Retain their original scripts and reference results for attribution. Prior studies used different conventions and may already have examined assignment dates. Do not pool their returns with the new comparison.
+- Use the graph and transformer team's fixed 2002 top 100 by average daily share volume with at least 200 observations. Preserve the baseline's total-return treatment including Ford, Friday labels and no forward fills across weeks. Use static sector metadata with a survivorship caveat.
+- Use information through Friday t−1 for a decision at Friday t and hold through Friday t+1. FF5 slopes are lagged consistently. Train on the next week's residual return. Use whole-week splits with two purges. All trading models receive the same dates, eligibility, costs, cash conventions and drift accounting.
+- Development window ends October 26, 2018. Assignment comparison, if authorized, runs from November 9, 2018 to November 20, 2020. No optimization against the final window. Keep outputs and input-keyed intermediate caches separate.
+- Primary alpha test is the equal-weight standardized combination of the updated ML baseline, cross-sectional, temporal and hybrid Transformers and sector-plus-correlation GAT versus updated ML, using 52-week Ledoit–Wolf. Primary risk tests replace only that covariance under ML with a matrix VAE or log diffusion. Also test both risk replacements with combined alpha. Evaluate annualized net arithmetic differences with paired calendar blocks and Holm across these five contrasts. Other contrasts are descriptive.
+- Run the original attention and graph controls including sector-only, correlation-only, random graph, no neighbors, GCN and MLP. Preserve separate traditional baselines to distinguish model changes from a refit or target change. Use common 2%/25% caps, maximum Sharpe, 10 bp per dollar traded and the baseline's fixed 25 bp weekly tilt per cross-sectional standard deviation. Report a smaller tilt sensitivity. Holdout is reserved pending review.
