@@ -54,8 +54,8 @@ One fixed universe, one constrained objective and 107 weeks including the COVID 
 
 ## Earlier studies in the presentation
 
-Slide 10 uses the 616-week floor specification in [historical estimates](../adequacy/history.csv), [annual differences](../adequacy/history_years.csv) and [turnover controls](../adequacy/long_control.csv). The 79% figure divides the fee difference of 135.43 bp by the net difference of 171.23 bp. See [the development report](../../REPORT.md) for the portfolio rule and retrospective selection caveat.
+The [speaking outline](../../presentation/part_c_narrative.md) follows slides 10–17. Slides 10–13 use the 304-week [matrix reconstruction study](../../research/covariance_matrix_experiments.md) with corrected total-return alpha. Net gains are differences in annualized arithmetic returns with paired 12-week intervals. Slide 12 uses the raw sample as a diagnostic. Slide 13 compares against stronger controls.
 
 Slides 14–15 draw on the [hindsight and hedge diagnostics](../../research/covariance_evidence_review.md) and [variance calibration experiment](../../research/covariance_methodology.md). Only the alpha-independent diagnostics from those notes apply. The 291-week future-data probes measure hypothetical risk savings before costs. The variance scaling illustration is a separate historical forecast.
 
-Slide 16 uses the 304-week [matrix VAE comparison](../../research/covariance_matrix_experiments.md) with corrected total-return alpha. Annual net return is the annualized arithmetic average. Both historical trading studies use 12-week paired blocks. They overlap and use maximum-Sharpe portfolios. Keep them separate from the 107-week minimum-variance evaluation on slides 17–18. The talk focuses on the VAE. The full results above retain all registered models. No models were refitted to revise the slides.
+Slides 16–17 return to the 107-week minimum-variance evaluation. The talk focuses on the VAE. The full results above retain all registered models. No models were refitted to revise the slides.
