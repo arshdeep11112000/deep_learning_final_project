@@ -1,0 +1,19 @@
+{
+  "seeds": [
+    42,
+    123,
+    2024,
+    2025,
+    3407
+  ],
+  "folders": [
+    "results/gnn_suite/full/seed_42",
+    "results/gnn_suite/full/seed_123",
+    "results/gnn_suite/full/seed_2024",
+    "results/gnn_suite/full/seed_2025",
+    "results/gnn_suite/full/seed_3407"
+  ],
+  "evaluation_weeks": 107,
+  "first_realized": "2018-11-09",
+  "last_realized": "2020-11-20"
+}
