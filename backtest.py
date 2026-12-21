@@ -12,24 +12,12 @@ from equity_speed import ArrayCache, cached_ff5, weekly_forecasts
 from models import MLAlphaPredictor
 from portfolio import (DEFAULT_OPTIMIZER, OPTIMIZERS, allocate, allocate_return,
                        holding_return, weekly_covariance)
-from signals import BETAS, FACTORS, build_target, compute_technical_features, select_universe
+from signals import (BETAS, FACTORS, build_target, compute_technical_features, select_universe,
+                     total_prices)
 
 END = pd.Timestamp('2020-11-20')
 FIRST_HOLDING = pd.Timestamp('2018-11-09')
 LOOKBACK = 104
-
-
-def total_prices(close, distributions):
-    """Split-adjusted units, reinvest on ex-date. Same corrections as covariance_study."""
-    close = close.where(close.gt(0))
-    distributions = distributions.copy()
-    if 'QCOM' in close and pd.Timestamp('1998-09-25') in close.index:
-        distributions.loc['1998-09-25','QCOM'] = 0
-    if 'F' in close and pd.Timestamp('2000-08-03') in close.index:
-        distributions.loc['2000-08-03','F'] = (
-            close.loc['2000-08-02','F'] * 1.0982 - close.loc['2000-08-03','F'])
-    assert not (distributions.fillna(0).ne(0) & close.isna()).any().any()
-    return close * (1 + distributions / close).cumprod()
 
 
 def read_inputs(data):

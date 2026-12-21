@@ -1,0 +1,470 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usetheme{Madrid}
+\usecolortheme{dolphin}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,booktabs,graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{appendixnumberbeamer}
+\graphicspath{{../report_assets/}}
+
+\newcommand{\takeaway}[1]{\begin{block}{}\centering #1\end{block}}
+\newcommand{\hl}[1]{\textbf{\color{structure}#1}}
+\tikzset{box/.style={draw=structure,rounded corners,align=center,
+  font=\footnotesize,inner sep=4pt,fill=structure!6},
+  arr/.style={-{Stealth},thick,color=structure}}
+
+\title[Part A: Transformer Alpha Models]{Can Deep Learning Improve a Systematic Equity Strategy?}
+\subtitle{Part A: Transformer-Based Alpha Models and Learned Portfolio Construction}
+\author{Your Name(s)} % TODO: fill in
+\institute{Baruch MFE --- Deep Learning in Finance}
+\date{December 2026}
+
+\begin{document}
+
+% Speaker notes total about 6:50. To show them, add:
+% \setbeameroption{show notes on second screen=right}
+
+\begin{frame}
+  \titlepage
+\note{(0:10) Part A: deep learning alpha models.}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Research question and headline findings}
+  \textbf{Question:} do Transformer forecasts, or directly learned allocations,
+  improve a constrained equity strategy \emph{after costs}?
+  \medskip
+  \begin{itemize}
+    \item All three Option B architectures built: cross-sectional, temporal, hybrid
+    \item Extra architectural complexity did \hl{not} consistently help
+    \item Portfolio construction changed the outcome of the \hl{same forecasts}
+    \item Index overlay: \hl{16.66\%} CAGR vs.\ 16.04\% for IVV --- small and uncertain
+  \end{itemize}
+  \medskip
+  \footnotesize 107 weekly holding periods (Nov 2018 -- Nov 2020), five seeds: 42, 123, 2024, 3407, 2025.
+\note{(0:40) State the question and give the answer up front: complexity did not reliably help; portfolio rules mattered more.}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Setup: data, target, and no look-ahead}
+  \begin{itemize}
+    \item \hl{Universe:} 100 S\&P 500 stocks with the highest 2002 share volume, then frozen
+    \item \hl{Target:} next-week Fama--French 5-factor residual return
+      \[ y_{i,t} = \big(r_{i,t+1}-r_{f,t+1}\big) - \hat\beta_{i,t}^{\top} f_{t+1} \]
+      (replaces the original shifted trailing intercept)
+    \item \hl{Inputs:} 21 weekly features (momentum, volatility, technicals, betas), lagged one week
+    \item \hl{Walk-forward:} 83 train / 20 validation weeks with purges; refit every 4 weeks
+    \item \hl{Test:} 107 weeks (Nov 2018 -- Nov 2020), five seeds, after trading costs
+  \end{itemize}
+\note{(0:55) Stress the target correction and the chronological split.}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Three Transformer architectures plus controls}
+  \centering
+  \begin{tikzpicture}[node distance=5mm]
+    \node[box] (x) {21 features};
+    \node[box,right=of x] (e) {Embed (32)};
+    \node[box,right=of e] (t) {Temporal encoder\\12 weeks, 2 layers};
+    \node[box,right=of t] (c) {Cross-stock encoder\\2 layers};
+    \node[box,right=of c] (h) {MLP head\\forecast};
+    \draw[arr] (x)--(e); \draw[arr] (e)--(t); \draw[arr] (t)--(c); \draw[arr] (c)--(h);
+  \end{tikzpicture}
+
+  {\footnotesize Hybrid shown; the other variants drop one encoder block. 4 heads, FFN 64, GELU, dropout 0.15.}
+  \medskip
+
+  \small
+  \begin{tabular}{@{}lccr@{}}
+    \toprule
+    Model & Across stocks & Across time & Parameters \\
+    \midrule
+    Cross-sectional Transformer & yes & no  & 18,945 \\
+    Temporal Transformer        & no  & yes & 19,329 \\
+    Hybrid Transformer          & yes & yes & 36,417 \\
+    MLP ablation                & no  & no  & 1,857 \\
+    ML ensemble                 & \multicolumn{3}{l}{ElasticNet + Random Forest + XGBoost, equal weight} \\
+    \bottomrule
+  \end{tabular}
+\note{(0:45) Cross-stock, temporal, hybrid; MLP and classical ML are the controls.}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Stage 1 --- Long-only: more architecture did not help}
+  \centering\small
+  \begin{tabular}{@{}lrrrrrrr@{}}
+    \toprule
+    Strategy & CAGR & Sharpe & Sortino & Max DD & Calmar & Win & Turnover \\
+    \midrule
+    ML ensemble          & 6.50\% & 0.324 & 0.424 & $-34.45\%$ & 0.189 & 61.7\% & 35.8\% \\
+    Transformer          & 7.76\% & 0.373 & 0.496 & $-32.91\%$ & 0.236 & 62.1\% & 36.9\% \\
+    Temporal Transformer & 7.96\% & 0.378 & 0.511 & $-32.80\%$ & 0.242 & 61.1\% & 32.9\% \\
+    Hybrid Transformer   & 7.18\% & 0.348 & 0.469 & $-34.05\%$ & 0.211 & 60.2\% & 33.9\% \\
+    MLP ablation         & \textbf{8.60\%} & \textbf{0.405} & 0.539 & $-32.86\%$ & 0.262 & 62.8\% & 36.6\% \\
+    \midrule
+    FF market            & 17.22\% & 0.705 & 0.978 & $-32.25\%$ & 0.534 & 61.7\% & 0.0\% \\
+    \bottomrule
+  \end{tabular}
+  \medskip
+  \begin{itemize}
+    \item Mean rank IC: ML 0.032, Transformer 0.024, Temporal 0.023, Hybrid 0.022, MLP 0.017
+    \item Best forecast ranking (ML) gave the \emph{lowest} portfolio CAGR
+  \end{itemize}
+  {\footnotesize Five-seed means. Stage 1 uses an earlier pre-cost drift approximation.}
+\note{(1:00) MLP leads the model portfolios; all trail the market. Best rank IC did not give best CAGR.}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Stages 2 and 3 --- Long/short: same forecasts, new rules}
+  \centering\small
+  \begin{tabular}{@{}lrrrrrr@{}}
+    \toprule
+    & \multicolumn{3}{c}{Fixed-neutral} & \multicolumn{3}{c}{Selective} \\
+    \cmidrule(lr){2-4}\cmidrule(l){5-7}
+    Strategy & CAGR & Sharpe & Turnover & CAGR & Sharpe & Turnover \\
+    \midrule
+    ML ensemble          & 2.10\%    & 0.158    & 73.8\% & 0.20\%    & $-0.206$ & 37.7\% \\
+    Transformer          & $-0.50\%$ & $-0.354$ & 73.4\% & \textbf{2.56\%} & \textbf{0.223} & 34.5\% \\
+    Temporal Transformer & $-0.12\%$ & $-0.325$ & 64.5\% & 0.39\%    & $-0.169$ & 34.4\% \\
+    Hybrid Transformer   & $-1.24\%$ & $-0.543$ & 67.3\% & $-0.46\%$ & $-0.309$ & 33.7\% \\
+    MLP ablation         & 1.19\%    & $-0.035$ & 71.7\% & 1.15\%    & $-0.056$ & 33.7\% \\
+    \midrule
+    Cash                 & 1.42\%    & 0.000    & 0.0\%  & 1.42\%    & 0.000    & 0.0\% \\
+    \bottomrule
+  \end{tabular}
+  \medskip
+  \begin{itemize}
+    \item Fixed gross forces trades on weak signals; costs then dominate
+    \item Abstaining and penalizing turnover helps the Transformer, not every model
+  \end{itemize}
+\note{(0:50) Same forecasts, different rules. Forced trades hurt; selectivity helps the Transformer only.}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Stages 4 and 5 --- Learning the portfolio itself}
+  \begin{columns}[t]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{4. Direct Sharpe}
+        \begin{itemize}
+          \item Network outputs weights; loss is $-$Sharpe after costs
+          \item Low net exposure, cash allowed
+          \item CAGR \hl{$-0.97\%$}, Sharpe \hl{$-0.483$}
+          \item About 83 weekly outcomes vs.\ 18,945 parameters
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{5. Index overlay}
+        \begin{itemize}
+          \item Hold 100\% IVV (S\&P 500 ETF)
+          \item Learn zero-net stock adjustments, at most $\pm2$\,pp each
+          \item Falls back to IVV alone
+          \item 100\% net long, \emph{not} market-neutral
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\note{(0:55) Direct optimization failed to generalize, so we kept the index and learned only deviations.}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Index overlay: a small average improvement over IVV}
+  \begin{columns}[c]
+    \begin{column}{0.62\textwidth}
+      \includegraphics[width=\textwidth,height=0.7\textheight,keepaspectratio]{index_equity_curves.png}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \footnotesize
+      \begin{tabular}{@{}lrr@{}}
+        \toprule
+        & Overlay & IVV \\
+        \midrule
+        CAGR     & 16.66\%   & 16.04\% \\
+        Sharpe   & 0.705     & 0.671 \\
+        Sortino  & 0.972     & 0.926 \\
+        Volatility & 24.00\% & 24.68\% \\
+        Max DD   & $-30.65\%$ & $-31.83\%$ \\
+        Calmar   & 0.545     & 0.504 \\
+        Win rate & 60.4\%    & 58.9\% \\
+        Turnover & 16.7\%    & 0.9\% \\
+        \bottomrule
+      \end{tabular}
+      \medskip
+
+      Only \hl{3 of 5} seeds beat IVV.
+
+      All five 95\% bootstrap intervals on the mean return difference include zero.
+    \end{column}
+  \end{columns}
+\note{(0:55) Small average gain; be explicit that it is not statistically established.}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Conclusions and next steps}
+  \textbf{What we learned}
+  \begin{enumerate}
+    \item Attention complexity did not reliably improve investment performance
+    \item Constraints, costs, and mandate matter at least as much as architecture
+    \item The index overlay is a candidate for further testing, not proven alpha
+  \end{enumerate}
+  \medskip
+  \textbf{Caveats:} short sample with the COVID shock, reused test period, survivorship bias
+  \medskip
+
+  \textbf{Next steps}
+  \begin{itemize}
+    \item Freeze the design; evaluate on an untouched period with point-in-time data
+    \item One-change-at-a-time ablations and capacity-matched controls
+    \item Cost/funding sensitivity and factor risk attribution
+  \end{itemize}
+\note{(0:40) Three takeaways, caveats, next step.}
+\end{frame}
+
+%======================================================================
+\appendix
+
+\begin{frame}{Five linked experiments}
+  \centering\small
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    Stage & Model output & Portfolio mandate & Comparator \\
+    \midrule
+    1. Long-only       & Residual-return forecast & Fully invested          & ML ensemble, market \\
+    2. Fixed-neutral L/S & Same forecasts         & 50\% long / 50\% short  & Cash \\
+    3. Selective L/S   & Same forecasts           & Gates, net within $\pm25\%$ & Stage 2, cash \\
+    4. Direct Sharpe   & Portfolio weights        & Low net, cash allowed   & Stage 3, cash \\
+    5. Index overlay   & Stock adjustments        & 100\% IVV + zero-net    & IVV \\
+    \bottomrule
+  \end{tabular}
+  \medskip
+  \takeaway{Stages 2--5 were motivated by earlier results on the same history: treat them as exploratory.}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Data and investable universe}
+  \begin{itemize}
+    \item S\&P 500 daily prices and volume (504 tickers), Fama--French 5 factors, sector metadata
+    \item \hl{Universe:} top 100 by average \emph{share volume} in calendar 2002
+          ($\ge 200$ observations), then frozen
+    \item Weekly (Friday) returns; no forward-filling across weeks
+    \item Weekly rebalancing; models refit every 4 weeks (27 refits per seed)
+    \item Stage 5 adds historical IVV holdings as an S\&P 500 weight \emph{proxy},
+          usable 5 business days after the snapshot date
+  \end{itemize}
+  \medskip
+  \takeaway{Not survivorship-free: former members are missing and sector labels are static.}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Target: predict a future outcome, not a trailing statistic}
+  \textbf{Original target:} shifted trailing regression intercept --- mostly summarizes
+  returns already observed at the decision close.
+  \medskip
+
+  \textbf{Corrected target:} next-week FF5 residual return
+  \[
+    y_{i,t} = \big(r_{i,t+1}-r_{f,t+1}\big) - \hat\beta_{i,t}^{\top} f_{t+1}
+  \]
+  \begin{itemize}
+    \item $\hat\beta_{i,t}$: 52-week rolling OLS, uses data through $t-1$ only
+    \item Future returns and factors build the \emph{label}; they are never inputs
+    \item Neural loss: MSE on $100\,y_{i,t}$, with every date weighted equally
+  \end{itemize}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{What the networks observe: 21 weekly features}
+  \centering\small
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    Group & Features & Count \\
+    \midrule
+    Momentum and reversal & 4/12/26/52-week momentum; 1/2-week reversal & 6 \\
+    Volatility            & 4/12/26-week volatility, volatility ratio  & 4 \\
+    Technical             & RSI, Bollinger position, MACD, 2 moving-average distances & 5 \\
+    Autocorrelation       & Lag-one return correlation                 & 1 \\
+    Factor exposures      & Rolling FF5 betas                          & 5 \\
+    \bottomrule
+  \end{tabular}
+  \medskip
+  \begin{itemize}
+    \item Cross-sectionally z-scored per date, lagged one week, clipped to $[-5,5]$
+    \item Missing values are masked (zero-filled tensors are never traded)
+    \item All models share the same eligibility: a complete 12-week feature history
+  \end{itemize}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Walk-forward training without look-ahead}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    \fill[structure!25] (0,0) rectangle (7.6,0.8);
+    \fill[gray!50]      (7.6,0) rectangle (7.9,0.8);
+    \fill[orange!45]    (7.9,0) rectangle (10.2,0.8);
+    \fill[gray!50]      (10.2,0) rectangle (10.5,0.8);
+    \fill[green!45]     (10.5,0) rectangle (12.3,0.8);
+    \node at (3.8,0.4) {\footnotesize Train: 83 dates};
+    \node at (9.05,0.4) {\footnotesize Validate: 20};
+    \node at (11.4,0.4) {\footnotesize Test};
+    \node[font=\scriptsize] at (7.75,1.05) {purge};
+    \node[font=\scriptsize] at (10.35,1.05) {purge};
+    \node[font=\scriptsize,anchor=west] at (0,-0.3) {Oct 2016};
+    \node[font=\scriptsize] at (9.05,-0.3) {Jun -- Oct 2018};
+    \node[font=\scriptsize,anchor=east] at (12.3,-0.3) {Nov 2018};
+  \end{tikzpicture}
+
+  {\footnotesize First refit shown}
+  \medskip
+  \begin{itemize}
+    \item AdamW, learning rate $10^{-3}$, weight decay $10^{-3}$, gradient clip 1.0
+    \item Up to 60 epochs, early stopping (patience 8) on \emph{later} validation dates
+    \item Batches of 8 whole dates; a fresh model at every refit
+  \end{itemize}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Portfolio optimizer and costs}
+  \[
+    \min_w\ \tfrac{\lambda}{2}\,w^{\top}\Sigma_t w - \mu_t^{\top}w,
+    \qquad \lambda=5,\quad \Sigma_t:\ \text{Ledoit--Wolf, prior 52 weeks}
+  \]
+  \begin{itemize}
+    \item \hl{Long-only:} $\sum w_i=1$, $0\le w_i\le 2\%$, sector $\le 25\%$
+    \item \hl{Fixed-neutral:} gross 100\%, net zero overall and by sector
+    \item \hl{Selective:} top/bottom 20\% and $|\mu|>20$\,bps (shorts also cover borrow);
+          net within $\pm25\%$; turnover and borrow penalized in the objective
+    \item \hl{Costs:} 10\,bps per unit traded, 1\% annual borrow, cash earns the risk-free rate
+  \end{itemize}
+  \medskip
+  \footnotesize No market-impact, spread, or stock-availability model.
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{The same forecasts under three portfolio mandates}
+  \centering
+  \includegraphics[width=\textwidth,height=0.72\textheight,keepaspectratio]{portfolio_progression.png}
+
+  \footnotesize Risk mandates differ, so this shows sensitivity to portfolio rules, not a like-for-like ranking.
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Stage 4 --- Learn portfolio weights directly}
+  \centering
+  \begin{tikzpicture}[node distance=5mm]
+    \node[box] (f) {Lagged\\features};
+    \node[box,right=of f] (n) {Cross-sectional\\Transformer};
+    \node[box,right=of n] (w) {Constrained\\weights};
+    \node[box,right=of w] (r) {Net returns\\after costs};
+    \node[box,right=of r] (l) {Loss:\\$-$Sharpe};
+    \draw[arr] (f)--(n); \draw[arr] (n)--(w); \draw[arr] (w)--(r); \draw[arr] (r)--(l);
+  \end{tikzpicture}
+  \medskip
+  \begin{itemize}
+    \item Differentiable constraints; falls back to cash if validation cannot beat it
+    \item Result: CAGR \hl{$-0.97\%$}, Sharpe \hl{$-0.483$}, max drawdown $-8.16\%$,
+          turnover 12.6\% (gross of costs still $-0.22\%$)
+    \item Only 1 of 5 seeds has positive Sharpe; holds cash in 36\% of weeks
+    \item Likely cause: about 83 weekly outcomes vs.\ 18,945 parameters
+  \end{itemize}
+  \takeaway{Aligning the loss with Sharpe did not deliver out-of-sample Sharpe.}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Stage 5 --- Keep the index, learn the deviations}
+  \[
+    w_{IVV,t}=1,\qquad \sum_i \delta_{i,t}=0,\qquad
+    w^{\text{look-through}}_{i,t}\approx b_{i,m(t)}+\delta_{i,t}
+  \]
+  \begin{itemize}
+    \item Inputs: 21 features + historical IVV weight (18,977 parameters)
+    \item Limits: $\pm 2$\,pp per stock, 60\% overlay gross, 20\% sector adjustment gross
+    \item Objective: net Sharpe over cash; falls back to IVV alone
+  \end{itemize}
+  \medskip
+  \centering\small
+  Example with a 1.0\% index weight:\quad
+  \begin{tabular}{@{}rrl@{}}
+    \toprule
+    Overlay & Exposure & Position \\
+    \midrule
+    $+0.5\%$ & $1.5\%$  & Overweight \\
+    $-0.5\%$ & $0.5\%$  & Underweight, still long \\
+    $-1.5\%$ & $-0.5\%$ & Net short \\
+    \bottomrule
+  \end{tabular}
+  \medskip
+
+  \footnotesize The portfolio is 100\% net long, \emph{not} market-neutral.
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Does the improvement survive random seeds?}
+  \centering
+  \includegraphics[width=\textwidth,height=0.68\textheight,keepaspectratio]{index_seed_returns.png}
+  \takeaway{3 of 5 seeds beat IVV; CAGR ranges from 14.84\% to 18.30\%.}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{How strong is the evidence?}
+  \centering
+  \includegraphics[width=\textwidth,height=0.64\textheight,keepaspectratio]{index_bootstrap.png}
+
+  \footnotesize Paired circular-block bootstrap (8-week blocks, 2,000 draws) of annualized mean return difference.
+  \takeaway{All five 95\% intervals include zero: no reliable advantage over IVV is established.}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Overfitting risks and mitigations}
+  \centering\small
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    Risk & Mitigation / remaining gap \\
+    \midrule
+    Look-ahead leakage   & Lagged features, chronological split, purges \\
+    High model capacity  & Dropout, weight decay, early stopping, fallbacks \\
+    Lucky seed           & Five seeds, all reported \\
+    Reused test period   & \textbf{Open:} later designs were informed by it \\
+    Short sample         & \textbf{Open:} 107 weeks, including the COVID shock \\
+    Multiple comparisons & \textbf{Open:} no correction applied \\
+    Data quality         & \textbf{Open:} survivorship, static sectors, proxy weights \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{stages 4 and 5 by seed}
+  \centering\small
+  \begin{tabular}{@{}r rrr rrr@{}}
+    \toprule
+    & \multicolumn{3}{c}{Direct Sharpe} & \multicolumn{3}{c}{Index overlay} \\
+    \cmidrule(lr){2-4}\cmidrule(l){5-7}
+    Seed & CAGR & Sharpe & Max DD & CAGR & Sharpe & Max DD \\
+    \midrule
+    42   & 0.86\%    & $-0.192$ & $-3.56\%$  & 18.30\% & 0.756 & $-30.66\%$ \\
+    123  & 1.94\%    & 0.153    & $-6.93\%$  & 15.27\% & 0.654 & $-31.83\%$ \\
+    2024 & $-5.18\%$ & $-1.307$ & $-14.07\%$ & 17.80\% & 0.750 & $-29.33\%$ \\
+    3407 & $-2.67\%$ & $-0.872$ & $-9.39\%$  & 17.09\% & 0.733 & $-29.62\%$ \\
+    2025 & 0.20\%    & $-0.199$ & $-6.86\%$  & 14.84\% & 0.634 & $-31.83\%$ \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{metric definitions and validation}
+  \begin{itemize}
+    \item CAGR $=\big[\prod_t(1+R_t)\big]^{52/T}-1$, with $T=107$
+    \item Sharpe $=\sqrt{52}\,\overline{(R-R_f)}/s(R-R_f)$; Sortino uses downside RMS
+    \item Calmar $=$ CAGR $/\,|$max drawdown$|$; win rate $=$ share of positive weeks
+    \item Turnover: full absolute traded notional per week
+    \item 44 automated tests: masking, chronology, constraints, accounting, fallbacks
+  \end{itemize}
+\end{frame}
+
+\end{document}

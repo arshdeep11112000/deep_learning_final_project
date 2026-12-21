@@ -5,7 +5,7 @@ from pathlib import Path
 import pandas as pd
 
 
-def summarize_seeds(batch_dir, seeds):
+def summarize_seeds(batch_dir, seeds, baseline='ML ensemble'):
     batch_dir = Path(batch_dir)
     metric_frames, ic_rows = [], []
     reference_dates = None
@@ -18,6 +18,7 @@ def summarize_seeds(batch_dir, seeds):
             raise ValueError(f'Seed mismatch in {folder}')
         comparable = {**config, 'experiment': dict(config['experiment'])}
         comparable['experiment'].pop('seed')
+        comparable.pop('forecast_source', None)
         if reference_config is None:
             reference_config = comparable
         elif comparable != reference_config:
@@ -51,11 +52,11 @@ def summarize_seeds(batch_dir, seeds):
     for seed in seeds:
         table = metrics.loc[metrics['seed'] == seed].set_index('Strategy')
         for model in reference_models:
-            if model in ['ML ensemble', 'Market (Benchmark)']:
+            if model == baseline or model.endswith('(Benchmark)'):
                 continue
             row = {'seed': seed, 'model': model}
             for metric in ['CAGR', 'Sharpe', 'Sortino', 'Max Drawdown', 'Mean Rank IC']:
-                row[metric + ' difference'] = table.loc[model, metric] - table.loc['ML ensemble', metric]
+                row[metric + ' difference'] = table.loc[model, metric] - table.loc[baseline, metric]
             paired.append(row)
     differences = pd.DataFrame(paired)
     diff_long = differences.melt(id_vars=['seed', 'model'], var_name='metric', value_name='value')
