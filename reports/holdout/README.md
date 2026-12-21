@@ -54,6 +54,6 @@ One fixed universe, one constrained objective and 107 weeks including the COVID 
 
 ## Earlier studies in the presentation
 
-Slide 8 uses the 616-week floor specification in [historical estimates](../adequacy/history.csv), [annual differences](../adequacy/history_years.csv) and [turnover controls](../adequacy/long_control.csv). The 79% figure divides the fee difference of 135.43 bp by the net difference of 171.23 bp. See [the development report](../../REPORT.md) for the portfolio rule and retrospective selection caveat.
+Slide 10 uses the 616-week floor specification in [historical estimates](../adequacy/history.csv), [annual differences](../adequacy/history_years.csv) and [turnover controls](../adequacy/long_control.csv). The 79% figure divides the fee difference of 135.43 bp by the net difference of 171.23 bp. See [the development report](../../REPORT.md) for the portfolio rule and retrospective selection caveat.
 
 Slide 15 uses the 304-week [matrix VAE comparison](../../research/covariance_matrix_experiments.md) and [log diffusion comparison](../../research/covariance_log_diffusion.md). Annual net return is the annualized arithmetic average. Both historical studies use 12-week paired blocks. They overlap and use maximum-Sharpe portfolios. Keep them separate from the 107-week minimum-variance evaluation. No models were refitted to add these slides.
