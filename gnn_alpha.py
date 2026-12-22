@@ -27,7 +27,7 @@ from torch import nn
 from sklearn.covariance import LedoitWolf
 
 from transformer_alpha import (ExperimentConfig, history_eligibility, make_panel,
-                               optimize_weights, split_dates, turnover)
+                               optimize_weights, settle_portfolio, split_dates)
 
 # Exported name -> (layer type, edge sets). Fixed before looking at evaluation results.
 GRAPH_ARCHITECTURES = {
@@ -42,6 +42,8 @@ GRAPH_ARCHITECTURES = {
 }
 PRIMARY_GRAPH_MODEL = 'GAT sector+corr'
 TRANSFORMERS = ('Transformer', 'Temporal Transformer', 'Hybrid Transformer')
+FORECAST_COLUMNS = ['decision_date', 'ticker', 'model', 'predicted_alpha', 'realized_alpha']
+
 # Equal weights, chosen in advance: no ensemble weight is fitted on any return data.
 ENSEMBLES = {
     'Transformer ensemble': TRANSFORMERS,
@@ -347,6 +349,9 @@ def add_ensembles(forecasts, ensembles=None, standardized=None):
     if standardized is None:
         standardized = STANDARDIZED_ENSEMBLES if ensembles is None else ()
     ensembles = ENSEMBLES if ensembles is None else ensembles
+    # Keep the forecast columns only: weights and sectors saved by ``run_comparison`` belong
+    # to one portfolio rule and are recomputed by ``backtest_forecasts``.
+    forecasts = forecasts[FORECAST_COLUMNS]
     wide = forecasts.pivot(index=['decision_date', 'ticker'], columns='model', values='predicted_alpha')
     # ``pivot`` sorts tickers; restore the order of the input table.
     wide = wide.reindex(pd.MultiIndex.from_frame(forecasts[['decision_date', 'ticker']].drop_duplicates()))
@@ -390,8 +395,9 @@ def backtest_forecasts(forecasts, target, returns, factors, sectors, config=None
     """Portfolio returns for every model in a forecast table, under the shared rules.
 
     Mirrors the evaluation half of ``transformer_alpha.run_comparison``: residual-alpha
-    mean-variance weights with stock/sector caps, drifted pre-trade holdings, 10 bps on
-    one-way traded notional, returns indexed by realisation date. ``covariance_fn``
+    mean-variance weights with stock/sector caps, settled through the shared weekly ledger
+    ``transformer_alpha.settle_portfolio`` (10 bps on traded notional, holdings drifted by
+    net asset value), returns indexed by realisation date. ``covariance_fn``
     receives the [<=52 weeks, eligible stocks] return history that ends before the
     execution close and must return a covariance DataFrame for those stocks.
     """
@@ -416,18 +422,12 @@ def backtest_forecasts(forecasts, target, returns, factors, sectors, config=None
             mu = mu.reindex(reference)
             if not np.isfinite(mu.to_numpy()).all():
                 raise ValueError(f'{name} has nonfinite forecasts at {date.date()}')
-            weights = optimize_weights(mu, covariance, sectors, config)
-            held = weights[weights > 1e-10]
-            if next_returns.reindex(held.index).isna().any():
-                raise ValueError(f'Missing realized returns at {realized_date}; supply delisting data')
-            traded = turnover(previous[name], weights)
-            cost = traded * config.cost_bps / 10000
-            asset_return = next_returns.reindex(weights.index).fillna(0.)
-            gross = float(weights @ asset_return)
-            previous[name] = weights * (1 + asset_return) / (1 + gross)
+            weights = optimize_weights(mu, covariance, sectors, config, previous=previous[name])
+            ledger, previous[name] = settle_portfolio(previous[name], weights, next_returns,
+                                                      float(factors.loc[realized_date, 'RF']), config)
             ic = mu.corr(target.iloc[pos].reindex(mu.index), method='spearman')
-            records[name].append(dict(date=realized_date, decision_date=date, **{
-                'return': gross - cost, 'turnover': traded, 'cost': cost, 'rank_ic': ic}))
+            ledger['return'] = ledger.pop('return_')
+            records[name].append(dict(date=realized_date, decision_date=date, rank_ic=ic, **ledger))
     results = {}
     for name, rows in records.items():
         frame = pd.DataFrame(rows).set_index('date')

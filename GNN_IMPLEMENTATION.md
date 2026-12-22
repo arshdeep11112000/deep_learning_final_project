@@ -1,5 +1,11 @@
 # Graph neural network alpha models and ensembles (assignment 1, Option A)
 
+> **Status, 21 December 2026.** The tables in `reports/gnn/` and the slides in
+> `presentation/part_b_presentation.pdf` were rerun on the corrected total-return data and the
+> shared ledger introduced in commit `f4467bf`. The numbers quoted in the text below predate
+> that correction and have not yet been updated; the method description is unchanged. Where
+> the two disagree, `reports/gnn/` is current.
+
 This extends the Transformer suite (`IMPLEMENTATION.md`, `transformer_alpha.py`) with graph
 models and with ensembles of graph and Transformer forecasts. Nothing in the Transformer code
 is changed: the graph models reuse its panel, labels, split, optimizer and cost rules.

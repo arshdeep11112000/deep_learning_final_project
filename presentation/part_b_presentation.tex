@@ -1,0 +1,94 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+\usetheme{default}
+\usecolortheme{dolphin}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\setbeamerfont{frametitle}{size=\large,series=\bfseries}
+\setbeamerfont{footnote}{size=\footnotesize}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,amsmath,booktabs}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16,
+  every axis/.append style={font=\footnotesize,title style={font=\footnotesize\bfseries},
+    label style={font=\footnotesize},tick label style={font=\footnotesize},
+    legend style={font=\footnotesize,draw=none}}}
+\usetikzlibrary{arrows.meta,positioning}
+\tikzset{box/.style={draw=structure,rounded corners,align=center,font=\footnotesize,
+  inner sep=4pt,fill=structure!6},arr/.style={-{Stealth},thick,color=structure}}
+\newcommand{\sub}[1]{{\bfseries\color{structure}#1}\par\smallskip}
+\newcommand{\foot}[1]{\vfill{\footnotesize #1\par}\vspace{2mm}}
+
+\title[Part B]{Deep Learning Alpha Models for a Systematic Equity Strategy}
+\subtitle{Part B: graph attention over sector and correlation links}
+\author{Arsh Deep \and Mat Zaga \and Sam DeCoster}
+\institute{Baruch MFE --- Deep Learning in Finance}
+\date{December 2026}
+% Part B: two slides (the second is a backup), speaker notes about 1:45. To show them, add:
+% \setbeameroption{show notes on second screen=right}
+
+\begin{document}
+
+%---------------------------------------------------------------- Part B: graph models
+\begin{frame}{Linking stocks by sector and correlation did not improve forecast accuracy}
+  \sub{Part B, graph attention: the cross-sectional Transformer, limited to linked stocks}
+  \begin{itemize}
+    \item Links: same sector, plus each stock's 5 most correlated peers in the training weeks
+    \item About 970 links, 19 neighbours per stock; rebuilt at every refit; otherwise as in Part A
+  \end{itemize}
+  \smallskip
+  \sub{Ablation: same network, different links (five-seed means, long-only portfolio)}
+  \centering\small
+  \begin{tabular}{@{}llrrr@{}}
+    \toprule
+    Model & Links between stocks & Rank IC & CAGR & Sharpe \\
+    \midrule
+    Cross-sectional Transformer (rerun) & Every pair of stocks & 0.024 & 11.66\% & 0.52 \\
+    \midrule
+    Graph attention & Same sector + correlated peers & 0.019 & 11.22\% & 0.51 \\
+    Graph attention & Same sector only & 0.014 & 9.12\% & 0.43 \\
+    Graph attention & Correlated peers only & 0.019 & 8.88\% & 0.42 \\
+    Graph attention, control & None & 0.024 & 10.34\% & 0.47 \\
+    Graph attention, control & Random, same number & 0.021 & 10.70\% & 0.48 \\
+    Graph convolution (no attention) & Same sector + correlated peers & $-$0.013 & 8.39\% & 0.41 \\
+    \bottomrule
+  \end{tabular}
+
+  \smallskip\raggedright
+  \begin{itemize}
+    \item Real links did not raise rank IC: 0.019, against 0.024 with no links and 0.021 with random links
+    \item Versus no links: rank IC lower in 4 of 5 seeds; return gap $-1.6$ to $+3.9$ points, 1 seed significant
+  \end{itemize}
+  \foot{Rank IC: weekly rank correlation of forecast and realised stock-specific return. Part A models were refit in a different software environment; their mean CAGR is within about 0.6 points of the Part A table.}
+  \note{(1:00) One question: does telling the network which stocks are related help? Read the two control rows.}
+\end{frame}
+
+%---------------------------------------------------------------- Part B backup: ensembles
+\begin{frame}{Backup: no model's portfolio beat the same optimizer given no forecast}
+  \sub{Equal-weight forecast averages, no weights fitted (five-seed means, long-only)}
+  \centering\small
+  \begin{tabular}{@{}lrrrrr@{}}
+    \toprule
+    Forecast used by the optimizer & Rank IC & CAGR & Sharpe & Max drawdown & Turnover \\
+    \midrule
+    ML ensemble (baseline) & 0.038 & 9.23\% & 0.42 & $-$34.4\% & 35.5\% \\
+    Three Transformers averaged & 0.030 & 10.54\% & 0.48 & $-$33.0\% & 33.2\% \\
+    Three Transformers + graph attention & 0.028 & 10.74\% & 0.49 & $-$32.6\% & 33.9\% \\
+    Transformers + graph attention + ML & 0.033 & 10.58\% & 0.48 & $-$33.0\% & 33.4\% \\
+    \midrule
+    No forecast: minimum variance & --- & 12.31\% & 0.58 & $-$27.7\% & 9.6\% \\
+    Equal weight, same stocks & --- & 15.06\% & 0.62 & $-$32.9\% & 3.6\% \\
+    Market & --- & 17.22\% & 0.70 & $-$32.3\% & 0.0\% \\
+    \bottomrule
+  \end{tabular}
+
+  \medskip\raggedright
+  \begin{itemize}
+    \item On five-seed means: with no forecast the same optimizer reaches Sharpe 0.58; the best single model reaches 0.52 and the best average 0.49
+    \item Adding the graph model to the Transformer average moves Sharpe from 0.48 to 0.49; the 95\% interval for the return difference includes zero in all 5 seeds
+  \end{itemize}
+  \foot{Intervals: paired 8-week block bootstrap of the difference in mean weekly return. Model rows are five-seed means; the reference rows use the same stocks, position limits and costs and do not depend on the seed. Baseline and Transformer rows are the Part B rerun, so they differ slightly from the Part A table.}
+  \note{(0:45) Only if asked. The reference rows show what the optimizer does with no forecast at all.}
+\end{frame}
+
+\end{document}

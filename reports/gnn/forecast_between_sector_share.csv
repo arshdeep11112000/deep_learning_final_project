@@ -1,17 +1,17 @@
 model,between_sector_share
-ML ensemble,0.2051418791331782
-Transformer,0.2549663737506115
-Temporal Transformer,0.24317432061289432
-Hybrid Transformer,0.23963720970476654
-MLP ablation,0.25175355936682997
-GAT sector+corr,0.3254417241131331
-GAT sector,0.360573338165809
-GAT corr,0.2833906902241682
-GAT no edges,0.2544717299530763
-GAT random edges,0.25095730328427407
-GCN sector+corr,0.9598509854325432
-Transformer ensemble,0.255591566100252
-Transformer + GAT ensemble,0.26906495426905547
-Transformer + GAT + ML ensemble,0.2673852995789569
-Transformer + GAT ensemble (z-scored),0.27136022110205305
-Realised residual return,0.19351094784562065
+ML ensemble,0.22373200312049027
+Transformer,0.2662943105060099
+Temporal Transformer,0.2576448740998585
+Hybrid Transformer,0.2549142943922655
+MLP ablation,0.2553051215567772
+GAT sector+corr,0.3377750817204913
+GAT sector,0.3772641929556107
+GAT corr,0.289360103452147
+GAT no edges,0.25960597241319694
+GAT random edges,0.26151491071433275
+GCN sector+corr,0.9589946717175742
+Transformer ensemble,0.2726438861512953
+Transformer + GAT ensemble,0.28840650645307864
+Transformer + GAT + ML ensemble,0.28832742643396314
+Transformer + GAT ensemble (z-scored),0.28979041412155915
+Realised residual return,0.1953958806736527

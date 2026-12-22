@@ -34,7 +34,7 @@ md("""
 
 We test two ways a neural model could help. Can it rank next week's factor-adjusted returns? Can it estimate risk well enough to change what we own? We compare both replacements separately and together, then remove components to see which ones matter.
 
-Run all cells from the repository root. The default path starts from frozen forecasts and solves the portfolios again. Set **RETRAIN** to True to rebuild from the source panel with resumable fits. Expand the implementation notes for selected training code. The [analysis report](REPORT.md) interprets the results and the [run guide](INTEGRATION.md) lists dependencies. The assignment holdout remains closed.
+Run all cells from the repository root. The default path starts from frozen forecasts and solves the portfolios again. Set **RETRAIN** to True to rebuild from the source panel with resumable fits. Expand the implementation notes for selected training code. The [analysis report](REPORT.md) interprets the results and the [run guide](INTEGRATION.md) lists dependencies. The assignment-window section below replays the recorded team results separately from development.
 """)
 code("""
 from pathlib import Path
@@ -397,7 +397,27 @@ Both neural risk models improve QLIKE over LW52. The sector model performs bette
 
 Read the point estimates alongside the paired intervals. Industry and position limits can mute changes in covariance. A lower forecast loss need not imply higher returns. Weekly rebalancing can also turn weak ranking differences into large trading costs. The fixed universe, overlapping training histories and repeated use of development years limit generalization.
 
-See [the separate report](REPORT.md) for the results, failure modes and decision. No evaluation beyond October 2018 is included.
+See [the separate report](REPORT.md) for the development results, failure modes and decision.
+""")
+
+md("""
+## 10 · Assignment-window results
+
+The team evaluated the Transformer and GNN on 107 holding weeks from November 2018 through November 2020. The covariance follow-up reused that window after review. It replaced Ledoit–Wolf with the original pairwise VAE in the same minimum-variance portfolio. Treat the covariance follow-up as exploratory. The tables below replay the teams' recorded results. Each table has its own baseline and the underlying comparisons report paired uncertainty.
+""")
+code("""
+from IPython.display import display
+fields = ['CAGR', 'Volatility', 'Sharpe', 'Sortino', 'Max Drawdown',
+          'Calmar', 'Win Rate', 'Avg Turnover']
+attention = pd.read_csv('report_assets/mean_metrics.csv')
+display(attention[['stage', 'Strategy', *fields]].round(4))
+graph = pd.read_csv('reports/gnn/metrics_mean.csv')
+display(graph[['Strategy', *fields]].round(4))
+display(pd.read_csv('reports/pair_followup/portfolio.csv').round(4))
+display(pd.read_csv('reports/pair_followup/portfolio_gains.csv').round(4))
+""")
+md("""
+The [submission report](REPORT.md) links the full Transformer and GNN comparisons, matched controls and paired inference. The [combined slides](presentation/group_presentation.pdf) summarize all three approaches.
 """)
 
 if __name__=='__main__':

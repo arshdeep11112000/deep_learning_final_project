@@ -1,6 +1,7 @@
 outputs/
 __pycache__/
 .ipynb_checkpoints/
+data/index_proxy/raw/
 sp500_prices_with_metadata.parquet
 .venv*/
 .mplconfig/

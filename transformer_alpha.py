@@ -38,6 +38,33 @@ class ExperimentConfig:
     sector_cap: float = 0.25
     risk_aversion: float = 5.0
     cost_bps: float = 10.0
+    portfolio_mode: str = 'long_only'
+    gross_exposure: float = 1.0  # L/S: 0.5 long + 0.5 short at the default.
+    short_borrow_bps_annual: float = 100.0  # Scenario assumption, not measured borrow data.
+    tail_fraction: float = 0.20
+    alpha_cutoff_bps: float = 20.0
+    net_exposure_cap: float = 0.25
+    cash_rate_fraction: float = 1.0  # Fraction of FF RF earned on cash/collateral.
+
+    def __post_init__(self):
+        if self.portfolio_mode not in ('long_only', 'long_short', 'selective_ls'):
+            raise ValueError('portfolio_mode must be long_only, long_short, or selective_ls')
+        if not 0 < self.tail_fraction <= 0.5:
+            raise ValueError('tail_fraction must be in (0, 0.5]')
+        if not np.isfinite(self.alpha_cutoff_bps) or self.alpha_cutoff_bps < 0:
+            raise ValueError('alpha_cutoff_bps must be finite and nonnegative')
+        if not 0 <= self.net_exposure_cap <= 1:
+            raise ValueError('net_exposure_cap must be in [0, 1]')
+        if not 0 < self.gross_exposure <= 2:
+            raise ValueError('gross_exposure must be in (0, 2]')
+        if not 0 <= self.cash_rate_fraction <= 1:
+            raise ValueError('cash_rate_fraction must be in [0, 1]')
+        if not np.isfinite(self.short_borrow_bps_annual) or self.short_borrow_bps_annual < 0:
+            raise ValueError('short borrow costs must be finite and nonnegative')
+        if not np.isfinite(self.cost_bps) or self.cost_bps < 0:
+            raise ValueError('transaction costs must be finite and nonnegative')
+        if not 0 < self.max_weight <= 1 or not 0 < self.sector_cap <= 2:
+            raise ValueError('Invalid stock or sector exposure cap')
 
 
 class StockSetModel(nn.Module):
@@ -244,8 +271,12 @@ def fit_baseline(x, y, valid, train, config):
     return models
 
 
-def optimize_weights(mu, covariance, sectors, config):
+def optimize_weights(mu, covariance, sectors, config, previous=None):
     """Weekly residual-return utility; a common residual-alpha portfolio objective."""
+    if config.portfolio_mode == 'selective_ls':
+        return optimize_selective(mu, covariance, sectors, config, previous)
+    if config.portfolio_mode == 'long_short':
+        return optimize_long_short(mu, covariance, sectors, config)
     assets = mu.index
     labels = pd.Series([sectors.get(a, 'Unknown') for a in assets], index=assets)
     groups = [(labels == s).to_numpy(float) for s in labels.unique()]
@@ -269,6 +300,188 @@ def optimize_weights(mu, covariance, sectors, config):
     return pd.Series(result.x, index=assets)
 
 
+def optimize_long_short(mu, covariance, sectors, config):
+    """Sector-neutral, fixed-gross QP with forecast-ranked, disjoint long/short sides.
+
+    The upper/lower halves WITHIN each sector are long/short candidates; an odd
+    middle stock is excluded. Signs are fixed before optimization, avoiding the
+    nonconvex fixed-absolute-gross constraint and overlapping long/short positions.
+    Sector caps constrain gross notional relative to NAV, not the nearly-zero net.
+    """
+    assets = mu.index
+    labels = np.array([sectors.get(a, 'Unknown') for a in assets])
+    signs = np.zeros(len(assets))
+    groups, capacities = [], []
+    for sector in sorted(set(labels)):
+        indices = np.flatnonzero(labels == sector)
+        ranked = sorted(indices, key=lambda i: (float(mu.iloc[i]), str(assets[i])))
+        half = len(ranked) // 2
+        if not half:
+            continue
+        signs[ranked[:half]] = -1
+        signs[ranked[-half:]] = 1
+        group = (labels == sector).astype(float)
+        groups.append(group)
+        capacities.append(min(config.sector_cap, 2 * half * config.max_weight))
+    total_capacity = sum(capacities)
+    if total_capacity < config.gross_exposure - 1e-10:
+        raise ValueError('Stock/sector caps make the requested sector-neutral L/S gross exposure infeasible')
+    # Allocate each sector proportionally to its feasible balanced-book capacity.
+    initial = np.zeros(len(assets))
+    for group, capacity in zip(groups, capacities):
+        active = (group > 0) & (signs != 0)
+        initial[active] = config.gross_exposure * capacity / total_capacity / active.sum()
+    cov = covariance.loc[assets, assets].to_numpy()
+    expected = mu.to_numpy()
+    constraints = [{'type': 'eq', 'fun': lambda u: u.sum() - config.gross_exposure,
+                    'jac': lambda u: np.ones(len(u))}]
+    for group in groups:
+        signed_group = group * signs
+        constraints.append({'type': 'eq', 'fun': lambda u, g=signed_group: g @ u,
+                            'jac': lambda u, g=signed_group: g})
+        constraints.append({'type': 'ineq', 'fun': lambda u, g=group: config.sector_cap - g @ u,
+                            'jac': lambda u, g=group: -g})
+    result = minimize(
+        lambda u: config.risk_aversion * ((signs*u) @ cov @ (signs*u)) / 2 - expected @ (signs*u),
+        initial, jac=lambda u: signs * (config.risk_aversion * cov @ (signs*u) - expected),
+        method='SLSQP', bounds=[(0, config.max_weight if sign else 0) for sign in signs],
+        constraints=constraints, options={'ftol': 1e-10, 'maxiter': 500})
+    if not result.success:
+        raise RuntimeError(f'L/S portfolio optimization failed: {result.message}')
+    weights = signs * result.x
+    if (abs(np.abs(weights).sum() - config.gross_exposure) > 1e-7 or
+        abs(weights.sum()) > 1e-7 or np.abs(weights).max() > config.max_weight + 1e-7 or
+        any(abs(group @ weights) > 1e-7 or group @ np.abs(weights) > config.sector_cap + 1e-7
+            for group in groups)):
+        raise RuntimeError('L/S optimizer returned weights outside exposure constraints')
+    return pd.Series(weights, index=assets)
+
+
+def selective_candidates(mu, config):
+    """Hard entry/holding gate: cross-sectional tails AND absolute weekly alpha.
+
+    Ranking is global, not within sectors. The short gate additionally covers one
+    week's assumed borrow fee. These are point-forecast gates, not calibrated
+    confidence probabilities. Stocks outside the gate must be closed.
+    """
+    if not np.isfinite(mu.to_numpy()).all():
+        raise ValueError('Selective portfolio requires finite alpha predictions')
+    count = int(np.floor(len(mu) * config.tail_fraction))
+    signs = pd.Series(0., index=mu.index)
+    if count == 0:
+        return signs
+    ranked = sorted(mu.index, key=lambda a: (float(mu[a]), str(a)))
+    cutoff = config.alpha_cutoff_bps / 10000
+    borrow_weekly = config.short_borrow_bps_annual / 10000 / 52
+    for asset in ranked[-count:]:
+        if mu[asset] > cutoff:
+            signs[asset] = 1.
+    for asset in ranked[:count]:
+        if mu[asset] < -(cutoff + borrow_weekly):
+            signs[asset] = -1.
+    return signs
+
+
+def optimize_selective(mu, covariance, sectors, config, previous=None):
+    """Variable-gross convex QP with turnover and short-borrow penalties.
+
+    Magnitudes u have signs fixed by the forecast gates; z linearizes |w - w_prev|.
+    Gross and net exposures are caps, not targets. All cash is always feasible.
+    Forced exits outside the candidate set add a constant to the objective and are
+    charged in full by the return ledger. Cash carry is reported by the ledger;
+    this objective remains residual-alpha utility, not predicted total NAV return.
+    """
+    previous = pd.Series(dtype=float) if previous is None else previous
+    candidate_signs = selective_candidates(mu, config)
+    active = candidate_signs[candidate_signs != 0].index
+    weights = pd.Series(0., index=mu.index)
+    if not len(active):
+        return weights
+    signs = candidate_signs.loc[active].to_numpy()
+    expected = mu.loc[active].to_numpy()
+    cov = covariance.loc[active, active].to_numpy()
+    prior = previous.reindex(active, fill_value=0.).to_numpy()
+    count = len(active)
+    identity = np.eye(count)
+    zero = np.zeros(count)
+    # All constraints have the form A @ [u, z] <= b.
+    blocks = [np.c_[np.diag(signs), -identity], np.c_[-np.diag(signs), -identity],
+              np.r_[np.ones(count), zero][None, :],
+              np.r_[signs, zero][None, :], np.r_[-signs, zero][None, :]]
+    limits = [prior, -prior, np.array([config.gross_exposure]),
+              np.array([config.net_exposure_cap]), np.array([config.net_exposure_cap])]
+    labels = np.array([sectors.get(a, 'Unknown') for a in active])
+    for sector in sorted(set(labels)):
+        blocks.append(np.r_[(labels == sector).astype(float), zero][None, :])
+        limits.append(np.array([config.sector_cap]))
+    matrix, bound = np.vstack(blocks), np.concatenate(limits)
+    borrow = (signs < 0) * config.short_borrow_bps_annual / 10000 / 52
+    trade_cost = config.cost_bps / 10000
+
+    def objective(v):
+        w = signs * v[:count]
+        return (config.risk_aversion * (w @ cov @ w) / 2 - expected @ w +
+                borrow @ v[:count] + trade_cost * v[count:].sum())
+
+    def gradient(v):
+        return np.r_[signs * (config.risk_aversion * cov @ (signs * v[:count]) - expected) + borrow,
+                     np.full(count, trade_cost)]
+
+    initial = np.r_[zero, np.abs(prior)]
+    result = minimize(objective, initial, jac=gradient, method='SLSQP',
+        bounds=[(0., config.max_weight)] * count + [(0., None)] * count,
+        constraints=[{'type': 'ineq', 'fun': lambda v: bound - matrix @ v,
+                      'jac': lambda v: -matrix}],
+        options={'ftol': 1e-11, 'maxiter': 500})
+    if not result.success or (matrix @ result.x - bound).max() > 1e-7:
+        raise RuntimeError(f'Selective portfolio optimization failed: {result.message}')
+    weights.loc[active] = signs * result.x[:count]
+    weights.loc[weights.abs() < 1e-9] = 0.
+    if (weights.abs().sum() > config.gross_exposure + 1e-7 or
+        abs(weights.sum()) > config.net_exposure_cap + 1e-7 or
+        weights.abs().max() > config.max_weight + 1e-7):
+        raise RuntimeError('Selective portfolio exceeded its exposure limits')
+    return weights
+
+
+def settle_portfolio(previous, weights, realized_returns, rf_weekly, config):
+    """One weekly NAV ledger; fees settle at period end, then holdings drift by net NAV.
+
+    Weights are signed dollars divided by start-of-week equity. Cash equals one
+    minus net stock exposure; negative stock positions are liabilities, not cash
+    allocations. Short-sale collateral is assumed to earn the configured fraction
+    of RF. Borrow fees apply to starting short notional at a simple annual/52 rate.
+    """
+    aligned = realized_returns.reindex(weights.index)
+    held = weights.abs() > 1e-10
+    finite = np.isfinite(aligned.to_numpy())
+    if (held & ~finite).any():
+        raise ValueError('Missing/nonfinite realized returns for a held long or short stock')
+    if (aligned[held] < -1).any() or not np.isfinite(rf_weekly):
+        raise ValueError('Invalid realized stock or cash return')
+    aligned = aligned.where(finite, 0.)
+    traded = turnover(previous, weights)
+    transaction_cost = traded * config.cost_bps / 10000
+    long_exposure = float(weights.clip(lower=0).sum())
+    short_exposure = float(-weights.clip(upper=0).sum())
+    cash_weight = 1 - float(weights.sum())
+    borrow_cost = short_exposure * config.short_borrow_bps_annual / 10000 / 52
+    asset_return = float(weights @ aligned)
+    cash_return = cash_weight * rf_weekly * config.cash_rate_fraction
+    gross_return = asset_return + cash_return
+    cost = transaction_cost + borrow_cost
+    net_return = gross_return - cost
+    if not np.isfinite(net_return) or 1 + net_return <= 0:
+        raise ValueError('Portfolio equity became nonpositive or nonfinite')
+    drifted = weights * (1 + aligned) / (1 + net_return)
+    return dict(return_=net_return, gross_return=gross_return, asset_return=asset_return,
+                cash_return=cash_return, cash_weight=cash_weight, turnover=traded,
+                cost=cost, transaction_cost=transaction_cost, borrow_cost=borrow_cost,
+                long_exposure=long_exposure, short_exposure=short_exposure,
+                gross_exposure=long_exposure+short_exposure,
+                net_exposure=long_exposure-short_exposure), drifted
+
+
 def turnover(previous, current):
     union = previous.index.union(current.index)
     return float((current.reindex(union, fill_value=0) -
@@ -276,7 +489,7 @@ def turnover(previous, current):
 
 
 def run_comparison(features, target, returns, factors, sectors, config=None,
-                   start='2018-11-01', max_periods=None):
+                   start='2018-11-01', max_periods=None, cached_forecasts=None, cached_training_log=None):
     config = config or ExperimentConfig()
     torch.set_num_threads(1)
     returns = returns.reindex(index=target.index, columns=target.columns)
@@ -292,9 +505,19 @@ def run_comparison(features, target, returns, factors, sectors, config=None,
     names = ['ML ensemble', *NEURAL_ARCHITECTURES]
     records, previous = {n: [] for n in names}, {n: pd.Series(dtype=float) for n in names}
     training_log, forecasts = [], []
+    cache = None
+    if cached_forecasts is not None:
+        cache = cached_forecasts.copy()
+        cache['decision_date'] = pd.to_datetime(cache['decision_date'])
+        if cache.duplicated(['decision_date', 'model', 'ticker']).any():
+            raise ValueError('Cached forecasts contain duplicate decision/model/ticker rows')
+        if set(cache['model']) != set(names):
+            raise ValueError('Cached forecasts do not contain exactly the expected model set')
+        if cached_training_log is not None:
+            training_log = cached_training_log.to_dict('records')
     for step, pos in enumerate(positions):
         date, realized_date = target.index[pos], target.index[pos + 1]
-        if step % config.refit_every == 0:
+        if cache is None and step % config.refit_every == 0:
             train, val = split_dates(pos, config)
             usable_dates = (common_valid & np.isfinite(y)).sum(axis=1) >= 2
             train, val = train[usable_dates[train]], val[usable_dates[val]]
@@ -315,31 +538,47 @@ def run_comparison(features, target, returns, factors, sectors, config=None,
             raise ValueError(f'Insufficient eligible stocks at {date}')
         covariance = pd.DataFrame(LedoitWolf().fit(history[assets]).covariance_,
                                   index=assets, columns=assets)
-        preds = {'ML ensemble': np.mean([m.predict(x[pos, eligible]) for m in baseline], axis=0) / 100}
-        with torch.no_grad():
-            for name, model in fitted.items():
-                # Attention sees all feature-valid stocks, independent of future label availability.
-                preds[name] = predict_batch(model, xt, vt, [pos])[0].numpy()[eligible] / 100
+        if cache is None:
+            preds = {'ML ensemble': np.mean([m.predict(x[pos, eligible]) for m in baseline], axis=0) / 100}
+            with torch.no_grad():
+                for name, model in fitted.items():
+                    preds[name] = predict_batch(model, xt, vt, [pos])[0].numpy()[eligible] / 100
+        else:
+            preds = {}
+            for name in names:
+                rows = cache.loc[(cache.decision_date == date) & (cache.model == name)].set_index('ticker')
+                if set(rows.index) != set(assets):
+                    raise ValueError(f'Cached forecast eligibility differs at {date} for {name}')
+                rows = rows.reindex(assets)
+                if not np.isfinite(rows.predicted_alpha).all():
+                    raise ValueError('Cached predictions must be finite')
+                if not np.allclose(rows.realized_alpha, target.loc[date, assets], equal_nan=True):
+                    raise ValueError('Cached forecast labels differ from current data')
+                preds[name] = rows.predicted_alpha.to_numpy()
+            if step % config.refit_every == 0:
+                print(f'Replaying forecasts {date.date()} ({step + 1}/{len(positions)})', flush=True)
         next_returns = returns.iloc[pos + 1]
         for name in names:
             mu = pd.Series(preds[name], index=assets)
-            weights = optimize_weights(mu, covariance, sectors, config)
-            held = weights[weights > 1e-10]
-            if next_returns.reindex(held.index).isna().any():
-                raise ValueError(f'Missing realized returns at {realized_date}; supply delisting data')
-            traded = turnover(previous[name], weights)
-            cost = traded * config.cost_bps / 10000
-            asset_return = next_returns.reindex(weights.index).fillna(0.)
-            gross = float(weights @ asset_return)
-            net = gross - cost
-            # Costs are deducted before return reporting; drift weights by the asset return.
-            previous[name] = weights * (1 + asset_return) / (1 + gross)
+            weights = optimize_weights(mu, covariance, sectors, config, previous=previous[name])
+            ledger, previous[name] = settle_portfolio(previous[name], weights, next_returns,
+                                                      float(factors.loc[realized_date, 'RF']), config)
+            ledger['return'] = ledger.pop('return_')
+            sector_weights = weights.groupby([sectors.get(a, 'Unknown') for a in assets]).sum()
+            sector_gross = weights.abs().groupby([sectors.get(a, 'Unknown') for a in assets]).sum()
+            ledger['max_abs_sector_net'] = float(sector_weights.abs().max())
+            ledger['max_sector_gross'] = float(sector_gross.max())
+            ledger['max_abs_weight'] = float(weights.abs().max())
+            ledger['n_long'] = int((weights > 1e-8).sum())
+            ledger['n_short'] = int((weights < -1e-8).sum())
+            ledger['cash_only'] = int(weights.abs().sum() < 1e-8)
             observed = target.iloc[pos].reindex(assets)
             ic = mu.corr(observed, method='spearman')
-            records[name].append(dict(date=realized_date, decision_date=date, **{
-                'return': net, 'turnover': traded, 'cost': cost, 'rank_ic': ic}))
+            records[name].append(dict(date=realized_date, decision_date=date, rank_ic=ic, **ledger))
             forecasts.append(pd.DataFrame({'decision_date': date, 'ticker': assets,
-                'model': name, 'predicted_alpha': mu.to_numpy(), 'realized_alpha': observed.to_numpy()}))
+                'model': name, 'predicted_alpha': mu.to_numpy(), 'realized_alpha': observed.to_numpy(),
+                'weight': weights.to_numpy(), 'sector': [sectors.get(a, 'Unknown') for a in assets],
+                'portfolio_mode': config.portfolio_mode}))
     results = {}
     for name, rows in records.items():
         frame = pd.DataFrame(rows).set_index('date')
@@ -349,6 +588,10 @@ def run_comparison(features, target, returns, factors, sectors, config=None,
     market = factors.loc[dates, 'Mkt-RF'] + factors.loc[dates, 'RF']
     results['Market (Benchmark)'] = pd.DataFrame({'return': market,
         'equity': (1 + market).cumprod(), 'turnover': 0., 'cost': 0.})
+    if config.portfolio_mode in ('long_short', 'selective_ls'):
+        cash = factors.loc[dates, 'RF']
+        results['Cash (Benchmark)'] = pd.DataFrame({'return': cash,
+            'equity': (1 + cash).cumprod(), 'turnover': 0., 'cost': 0.})
     return results, pd.DataFrame(training_log), pd.concat(forecasts, ignore_index=True)
 
 

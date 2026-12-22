@@ -12,7 +12,7 @@ from equity_speed import ArrayCache, cached_ff5, weekly_forecasts
 from models import MLAlphaPredictor
 from portfolio import (DEFAULT_OPTIMIZER, OPTIMIZERS, allocate, allocate_return,
                        holding_return, weekly_covariance)
-from signals import BETAS, FACTORS, build_target, compute_technical_features, select_universe
+from signals import (BETAS, FACTORS, build_target, compute_technical_features, select_universe)
 
 END = pd.Timestamp('2020-11-20')
 FIRST_HOLDING = pd.Timestamp('2018-11-09')

@@ -5,6 +5,20 @@ from typing import Dict
 FACTORS = ['Mkt-RF', 'SMB', 'HML', 'RMW', 'CMA']
 BETAS = ['beta_mkt', 'beta_smb', 'beta_hml', 'beta_rmw', 'beta_cma']
 
+
+def total_prices(close, distributions):
+    """Split-adjusted units, reinvest on ex-date. Same corrections as covariance_study."""
+    close = close.where(close.gt(0))
+    distributions = distributions.copy()
+    if 'QCOM' in close and pd.Timestamp('1998-09-25') in close.index:
+        distributions.loc['1998-09-25','QCOM'] = 0
+    if 'F' in close and pd.Timestamp('2000-08-03') in close.index:
+        distributions.loc['2000-08-03','F'] = (
+            close.loc['2000-08-02','F'] * 1.0982 - close.loc['2000-08-03','F'])
+    assert not (distributions.fillna(0).ne(0) & close.isna()).any().any()
+    return close * (1 + distributions / close).cumprod()
+
+
 def compute_technical_features(prices: pd.DataFrame, returns: pd.DataFrame) -> Dict[str, pd.DataFrame]:
     """
     Compute technical indicators for all stocks.

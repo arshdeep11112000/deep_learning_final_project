@@ -40,7 +40,7 @@ def main():
     import torch  # noqa: F401  (before other OpenMP users, as in the notebook)
     import pandas as pd
     from IPython.display import display
-    from transformer_alpha import ExperimentConfig, turnover
+    from transformer_alpha import ExperimentConfig, settle_portfolio
     from gnn_alpha import backtest_forecasts
 
     notebook = json.loads((root / 'systematic_equity_strategy_alpha.ipynb').read_text())
@@ -67,11 +67,10 @@ def main():
     for date, group in zero.groupby('decision_date'):
         pos = target.index.get_loc(date)
         weights = pd.Series(1 / len(group), index=group['ticker'].to_numpy())
-        asset_return = aligned.iloc[pos + 1].reindex(weights.index).fillna(0.)
-        traded, gross = turnover(previous, weights), float(weights @ asset_return)
-        cost = traded * config.cost_bps / 10000
-        previous = weights * (1 + asset_return) / (1 + gross)
-        rows.append({'date': target.index[pos + 1], 'return': gross - cost, 'turnover': traded, 'cost': cost})
+        ledger, previous = settle_portfolio(previous, weights, aligned.iloc[pos + 1],
+                                            float(factors.loc[target.index[pos + 1], 'RF']), config)
+        rows.append({'date': target.index[pos + 1], 'return': ledger['return_'],
+                     'turnover': ledger['turnover'], 'cost': ledger['cost']})
     equal = pd.DataFrame(rows).set_index('date')
     equal['equity'] = (1 + equal['return']).cumprod()
     reference['Equal weight, eligible universe'] = equal
@@ -79,7 +78,7 @@ def main():
     rf_annual = factors.loc[equal.index, 'RF'].mean() * 52
     output.mkdir(parents=True, exist_ok=True)
     seed = stored['experiment']['seed']
-    table = pd.DataFrame({name: metrics_fn(frame, rf_annual=rf_annual) for name, frame in reference.items()}).T
+    table = pd.DataFrame({name: metrics_fn(frame, rf_annual=rf_annual, rf_returns=factors.loc[frame.index, 'RF']) for name, frame in reference.items()}).T
     table.to_csv(output / f'reference_portfolios_seed{seed}.csv')
     print(table[['CAGR', 'Volatility', 'Sharpe', 'Max Drawdown', 'Avg Turnover']].round(3).to_string())
 
@@ -88,9 +87,9 @@ def main():
     baseline = pd.read_csv(seed_folder / 'performance_metrics.csv', index_col=0)
     demo = pd.DataFrame({
         'Sharpe, Ledoit-Wolf': baseline.loc[DEMO_MODELS, 'Sharpe'],
-        'Sharpe, diagonal': [metrics_fn(alternative[m], rf_annual=rf_annual)['Sharpe'] for m in DEMO_MODELS],
+        'Sharpe, diagonal': [metrics_fn(alternative[m], rf_annual=rf_annual, rf_returns=factors.loc[alternative[m].index, 'RF'])['Sharpe'] for m in DEMO_MODELS],
         'CAGR, Ledoit-Wolf': baseline.loc[DEMO_MODELS, 'CAGR'],
-        'CAGR, diagonal': [metrics_fn(alternative[m], rf_annual=rf_annual)['CAGR'] for m in DEMO_MODELS]})
+        'CAGR, diagonal': [metrics_fn(alternative[m], rf_annual=rf_annual, rf_returns=factors.loc[alternative[m].index, 'RF'])['CAGR'] for m in DEMO_MODELS]})
     demo.to_csv(output / f'covariance_hook_demo_seed{seed}.csv')
     print(demo.round(3).to_string())
 
