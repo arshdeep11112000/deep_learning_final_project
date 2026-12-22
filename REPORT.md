@@ -2,7 +2,7 @@
 
 **Development analysis · 100 stocks · 104-week main comparison and 616-week historical check ending October 26, 2018**
 
-**The Hybrid Transformer beat weekly ML over the longer sample, but its advantage disappeared against a simple smoothing control.** Lower fees accounted for 135 of its 171 basis points of annual net improvement. None of the original five planned neural replacements improved net returns over the shorter sample. Both neural risk estimates improved a covariance loss over basic shrinkage but failed to beat a stronger conventional estimator on that loss. The assignment holdout remains closed.
+**The Hybrid Transformer beat weekly ML over the longer sample, but its advantage disappeared against a simple smoothing control.** Lower fees accounted for 135 of its 171 basis points of annual net improvement. None of the original five planned neural replacements improved net returns over the shorter sample. Both neural risk estimates improved a covariance loss over basic shrinkage but failed to beat a stronger conventional estimator on that loss. Assignment-window follow-up results appear separately below.
 
 This study separates two decisions. First, can neural models rank next week's returns after controlling for five factors? Second, does neural denoising produce a better estimate of the risks of holding these stocks together? A better forecast can fail to improve an implementable strategy. We therefore score the forecasts directly and pass them through the same constrained optimizer.
 
@@ -161,6 +161,19 @@ Gross improvement was only 36 bp [−124, 194]. Reducing costs from 10 to 5 bp p
 **We then repeated the turnover control over all 616 weeks.** Every 13 weeks, choose the ML filter closest to past Hybrid turnover, with a timing buffer. Include actual switching costs. No return information determines the filter choice. Hybrid trailed this control by 32 bp [−200, 131], including a 26 bp gross shortfall. With the fixed market premium they were within one bp per year. The control uses Hybrid's past turnover as a target. A fixed 50% filter requiring no Hybrid inputs also came close, trailing Hybrid by 27 bp [−127, 175]. [Historical estimates](reports/adequacy/history.csv) · [Filter comparisons](reports/adequacy/long_control.csv)
 
 ![Long-term net wealth and sensitivity to execution cost](reports/adequacy/history.png)
+
+## Assignment-window results
+
+The common test covers November 9, 2018 through November 20, 2020. The teams' recorded runs remain separate from the registered development contrasts above. The covariance follow-up reused a previously reviewed test window.
+
+| Model or change | Comparison | Outcome |
+|---|---|---|
+| Cross-sectional Transformer | MLP without attention, long-only | 11.05% versus 11.48% CAGR. Attention beat the MLP in one of nine model and portfolio comparisons. |
+| Learned ETF tilts | ETF alone | 16.38% versus 16.04% CAGR. Paired return intervals included zero for all five seeds. |
+| Graph attention | Same model with no links | Rank IC of 0.019 versus 0.024. Random links achieved 0.021. |
+| Pairwise VAE | Ledoit–Wolf, matched minimum variance | QLIKE improved by 0.195. Annual volatility was 21.71% versus 21.52%. The paired volatility interval included zero. |
+
+The [Transformer report](FINAL_PROJECT_REPORT.md) documents architecture, training, costs and ablations. The [graph methodology](GNN_IMPLEMENTATION.md) and [graph metrics](reports/gnn/metrics_mean.csv) cover the graph tests. The [covariance follow-up](reports/pair_followup/README.md) documents the original pairwise VAE, matched controls, cap sensitivity and gross-to-net comparisons. The notebook displays CAGR, Sharpe, Sortino, max drawdown, Calmar, win rate and turnover from the archived results. The [presentation](presentation/group_presentation.pdf) gives a combined summary.
 
 ## Limits and decision
 

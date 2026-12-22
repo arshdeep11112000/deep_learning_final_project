@@ -28,7 +28,7 @@ python -m unittest discover -s tests
 python scripts/package_submission.py
 ```
 
-The generator without --execute compiles and validates a draft under outputs/integration. With --execute it runs a fresh Python kernel and writes the named notebook and report figures only after successful execution. Edit scripts/build_submission.py to keep narrative and the executable notebook synchronized. The collapsible source sections are generated from the same code used in fitting. The packaging script builds outputs/submission/equity_strategy_audited.zip with a single executed notebook, report, modules, integration tests and development results. It excludes legacy notebooks and raw source prices.
+The generator without --execute compiles and validates a draft under outputs/integration. With --execute it runs a fresh Python kernel and writes the named notebook and report figures only after successful execution. Edit scripts/build_submission.py to keep narrative and the executable notebook synchronized. The collapsible source sections are generated from the same code used in fitting. The packaging script builds outputs/submission/equity_strategy_audited.zip with a single executed notebook, report, modules, integration tests, the combined deck and cached team results. It excludes legacy notebooks and raw source prices.
 
 The original 104-week study and later 616-week robustness comparison end on the same date. [ADEQUACY.md](ADEQUACY.md) describes the five extra experiments. RETRAIN in the notebook controls the original study only. Supplementary fits are an expensive separate CLI stage. Notebook replay uses the included supplementary archives, including weekly evidence for the long period. Run the full CLI sequence above to regenerate everything. The stage runner starts up to four workers. On machines with limited memory use the individual modules and commands in scripts/audit_pipeline.py sequentially instead.
 
@@ -51,7 +51,7 @@ The original 104-week study and later 616-week robustness comparison end on the 
 | Common protocol | integrated_data.py, integrated_alpha.py | Development cutoff, 21 inputs, purges, model dispatch, deterministic seeds and refit timing |
 | Portfolio and inference | integrated_eval.py, integrated_run.py | One allocation rule, drift, full fees, calendar pairing and sensitivity |
 
-The earlier Transformer notebook is archived as systematic_equity_strategy_alpha.ipynb to preserve research fixtures. The legacy scripts refer to that archive. The old backtest and archive can include the reserved window. Do not use them as the submission entry point. The corrected data policy lives in [RESEARCH_CHANGES.md](RESEARCH_CHANGES.md). The graph CSV loader now preserves prediction precision. The submission uses binary forecasts.
+The merged Transformer and GNN notebook is preserved as systematic_equity_strategy_alpha.ipynb for the original team runners. The legacy scripts refer to that archive. Those runners use the assignment comparison window. Do not use them as the submission entry point. The corrected data policy lives in [RESEARCH_CHANGES.md](RESEARCH_CHANGES.md). The graph CSV loader now preserves prediction precision. The submission uses binary forecasts.
 
 ## Data dictionary
 
@@ -68,5 +68,5 @@ An additional 26-block exploratory test in integrated_cadence.py changes only ho
 
 ## Scope and review
 
-Treat this as a development experiment. The alpha recipes, risk teachers and prior research all reflect design decisions made with access to development history. Even paired uncertainty cannot remove that selection. The integrated scripts do not implement an automatic switch to the assignment period. A later evaluation requires separate authorization and a frozen decision protocol. See [the chronological log](INTEGRATION_LOG.md) for fixes and checkpoints.
+Treat this as a development experiment. The alpha recipes, risk teachers and prior research all reflect design decisions made with access to development history. Even paired uncertainty cannot remove that selection. The integrated scripts do not implement an automatic switch to the assignment period. The separate assignment-window section of the submission notebook reads archived team comparisons and the post-review covariance follow-up. See [the chronological log](INTEGRATION_LOG.md) for fixes and checkpoints.
 

@@ -1,4 +1,4 @@
-"""Create a local hand-in archive without raw prices, legacy notebooks or holdout results."""
+"""Create a local hand-in archive with the executed notebook and its evidence."""
 import json
 from pathlib import Path
 import zipfile
@@ -34,13 +34,20 @@ paths+=['reports/adequacy/'+n for n in (
 paths.append('audit_long_control.py')
 paths+=['reports/adequacy/'+n+'_'+s+'.csv' for n in ('MLP','Cross','Temporal','Hybrid','GCN','SelfGCN','GAT')
         for s in ('checks','curve')]
-start="""# Systematic equity strategy · development study
+paths += ['FINAL_PROJECT_REPORT.md','GNN_IMPLEMENTATION.md','IMPLEMENTATION.md',
+          'presentation/group_presentation.pdf','presentation/group_presentation.tex',
+          'presentation/part_c_narrative.md','final_risk.py','pair_followup.py',
+          'pair_constraints.py','pair_headroom.py']
+for folder in ('report_assets','reports/gnn','reports/pair_followup','reports/holdout'):
+    paths.extend(p.relative_to(ROOT).as_posix() for p in sorted((ROOT/folder).iterdir())
+                 if p.is_file())
+start="""# Systematic equity strategy
 
 Read [REPORT.md](REPORT.md) and open [the executed notebook](systematic_equity_strategy.ipynb).
 Unzip the entire folder before running. All figures and tables are saved in the notebook.
 To replay, install requirements-integration.txt under Python 3.12, start Jupyter in this
-directory and run all cells with RETRAIN false. No raw prices or assignment-window
-results are needed. Refit instructions in [INTEGRATION.md](INTEGRATION.md) refer to
+directory and run all cells with RETRAIN false. The archive includes the cached
+development and assignment-window results. Refit instructions in [INTEGRATION.md](INTEGRATION.md) refer to
 the original repository's data files. Point EQUITY_DATA at the supplied course data.
 The archive includes the integration tests only. The full repository includes the
 team's legacy fixtures, notebooks, research notes and additional tests.

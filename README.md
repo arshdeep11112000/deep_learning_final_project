@@ -2,7 +2,7 @@
 
 Open the [integrated notebook](systematic_equity_strategy.ipynb) and [analysis report](REPORT.md). Run from this directory with the bundled development forecasts. See the [reproduction guide](INTEGRATION.md) and [decision log](INTEGRATION_LOG.md) for setup, controls and known limitations.
 
-**The integrated study ends October 26, 2018.** Commands below describe earlier work and may open the reserved period. They are unnecessary for the submission.
+The integrated notebook contains the replayable development study and the separately labeled assignment-window team results. The [final group presentation](presentation/group_presentation.pdf) summarizes Parts A–C. The [assignment](final_project_assignment.md) lists the required deliverables. Commands below reproduce earlier experiments and are optional for submission.
 
 # Forward-residual equity baseline
 
